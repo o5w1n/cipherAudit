@@ -1,4 +1,4 @@
-"""Scan options (TRD §7)."""
+"""Scan options."""
 
 from __future__ import annotations
 
@@ -14,11 +14,8 @@ class ScanOptions:
     sni: str | None = None
     timeout: float = 5.0
     rate: float = 4.0
-    run_ciphers: bool = True
-    run_cert: bool = True
-    run_vulns: bool = True
-    active_vulns: bool = True
-    extra_ca: Path | None = None
+    ca_bundle: Path | None = None
+    allow_private: bool = False
 
     @property
     def server_name(self) -> str | None:

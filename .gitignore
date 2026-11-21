@@ -6,7 +6,6 @@ __pycache__/
 .ruff_cache/
 dist/
 reports/
-tests/targets/certs/
 .playwright-mcp/
 .trd.md
 .prd.md

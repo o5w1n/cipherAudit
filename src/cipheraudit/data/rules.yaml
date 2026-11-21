@@ -1,0 +1,612 @@
+# Versioned rule pack (Thesis §3.4.3 - §3.4.5).
+# All severity factors (S/E/I/X), standards references, plain-language text, and stack remediation live here.
+version: "1.0.0"
+
+rules:
+  - id: PROTO_SSL2_ENABLED
+    title: "Server accepts SSL 2.0"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 1
+    obsolete_ssl: true
+    justification: >
+      NIST SP 800-52 Rev. 2 forbids SSL 2.0 (S=3). DROWN exploits SSL 2.0 remotely against shared keys
+      with public tools (E=2) to decrypt modern TLS sessions (I=2), and old clients still negotiate it (X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+      - {std: "RFC-9325", section: "3.1.1"}
+    plain: >
+      Your server still accepts SSL 2.0, an old protocol from 1995 that is badly broken. Attackers can
+      use it to read traffic on modern links that share your server key. Turn it off right away.
+    technical: "SSLv2 SERVER-HELLO returned ({sslv2_ciphers} cipher kinds)."
+    remediation:
+      nginx: "ssl_protocols TLSv1.2 TLSv1.3;"
+      apache: "SSLProtocol -all +TLSv1.2 +TLSv1.3"
+    side_effects: "None for real browsers; SSL 2.0 has been obsolete since the 1990s."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify PROTO_SSL2_ENABLED <host>`."
+
+  - id: PROTO_SSL3_ENABLED
+    title: "Server accepts SSL 3.0"
+    factors: {S: 3, E: 2, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: true
+    justification: >
+      NIST SP 800-52 Rev. 2 forbids SSL 3.0 (S=3). POODLE lets an active MITM exploit SSL 3.0 padding (E=2)
+      to recover partial secrets like cookies (I=1) from legacy or downgraded clients (X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+      - {std: "RFC-9325", section: "3.1.1"}
+    plain: >
+      Your server still accepts SSL 3.0. This old protocol was retired in 2015 after the POODLE attack
+      showed it can leak login cookies. Modern browsers do not use it, so turn it off.
+    technical: "SSLv3 ServerHello accepted."
+    remediation:
+      nginx: "ssl_protocols TLSv1.2 TLSv1.3;"
+      apache: "SSLProtocol -all +TLSv1.2 +TLSv1.3"
+    side_effects: "Clients from before 2015 (such as Internet Explorer 6) will no longer connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify PROTO_SSL3_ENABLED <host>`."
+
+  - id: PROTO_LEGACY_TLS
+    title: "Server accepts legacy TLS (1.0 or 1.1)"
+    factors: {S: 3, E: 1, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      RFC 8996 says TLS 1.0 and 1.1 MUST NOT be used (S=3). Known attacks like BEAST are mitigated
+      in modern browsers (E=1), impact is partial disclosure (I=1), and only legacy clients use them (X=1).
+    refs:
+      - {std: "RFC-8996", section: "Abstract, Section 1"}
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+    plain: >
+      Your server still accepts TLS 1.0 or 1.1. Current browsers no longer use these old versions, and
+      standards say to turn them off. Leaving them on lets attackers push visitors onto a weaker link.
+    technical: "Legacy TLS protocol(s) accepted: {versions}."
+    remediation:
+      nginx: "ssl_protocols TLSv1.2 TLSv1.3;"
+      apache: "SSLProtocol -all +TLSv1.2 +TLSv1.3"
+    side_effects: "Very old clients (such as Android 4.3 or unpatched Windows 7 IE) will fail to connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify PROTO_LEGACY_TLS <host>`."
+
+  - id: PROTO_TLS13_MISSING
+    title: "TLS 1.3 is not enabled"
+    factors: {S: 2, E: 0, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires TLS 1.3 support by January 2024 (S=2). There is no direct attack
+      from lacking TLS 1.3 alone (E=0), but connections miss modern forward secrecy defaults (I=1, X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.1.2"}
+      - {std: "RFC-9846", section: "1.2"}
+    plain: >
+      Your server does not offer TLS 1.3, the newest version of TLS. TLS 1.3 makes sites faster and
+      drops many weak choices by default. Enable TLS 1.3 in your server config (requires OpenSSL 1.1.1 or newer).
+    technical: "TLS 1.3 ClientHello was not accepted (offered: {offered})."
+    remediation:
+      nginx: "ssl_protocols TLSv1.2 TLSv1.3;"
+      apache: "SSLProtocol -all +TLSv1.2 +TLSv1.3"
+    side_effects: "Requires OpenSSL 1.1.1 or newer; some old TLS proxies inspect TLS 1.2 better than TLS 1.3."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify PROTO_TLS13_MISSING <host>`."
+
+  - id: CIPHER_NULL
+    title: "Server accepts unencrypted (NULL) cipher suites"
+    factors: {S: 3, E: 3, I: 2, X: 2}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 forbids unencrypted suites (S=3). Passive attackers on the path can read
+      traffic immediately without active tampering (E=3), exposing full session content (I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "RFC-9325", section: "4.2"}
+    plain: >
+      Your server can agree to send data with no encryption at all. Anyone watching the network can read
+      every page and password sent to your site. Remove NULL (unencrypted) encryption options from your TLS config right away.
+    technical: "NULL-encryption suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!eNULL:!aNULL;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!eNULL:!aNULL"
+    side_effects: "Clients requesting unencrypted TLS connections will be rejected."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_NULL <host>`."
+
+  - id: CIPHER_ANON
+    title: "Server accepts anonymous cipher suites"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires server authentication (S=3). An active MITM can impersonate the
+      server trivially with public tools (E=2) to read or alter any session (I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "RFC-9325", section: "4.2"}
+    plain: >
+      Your server allows connections where it never proves who it is. An attacker can pretend to be your
+      server and read or change all traffic. Remove anonymous (aNULL) encryption options from your TLS config at once.
+    technical: "Anonymous (aNULL) suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!aNULL;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!aNULL"
+    side_effects: "Unauthenticated clients using ADH or AECDH will no longer connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_ANON <host>`."
+
+  - id: CIPHER_EXPORT
+    title: "Server accepts export-grade cipher suites"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-131A Rev. 2 disallows keys under 112 bits (S=3). FREAK and Logjam downgrade attacks
+      factor 512-bit export parameters with modest effort (E=2) to decrypt sessions (I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-131Ar2", section: "2"}
+      - {std: "RFC-9325", section: "4.2"}
+    plain: >
+      Your server still allows weak export encryption from the 1990s. Attackers can break these tiny
+      keys in hours on ordinary computers and read your traffic. Remove all export (EXP) encryption options from your TLS config.
+    technical: "Export-grade suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!EXP;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!EXP"
+    side_effects: "Only 1990s export-crippled clients fail to connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_EXPORT <host>`."
+
+  - id: CIPHER_RC4
+    title: "Server accepts RC4 cipher suites"
+    factors: {S: 3, E: 2, I: 1, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 and RFC 9325 prohibit RC4 (S=3). Statistical keystream biases allow active
+      or repeated-session attacks (E=2) to leak cookies and short secrets (I=1) on legacy clients (X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "RFC-9325", section: "4.2.1"}
+    plain: >
+      Your server allows RC4, an old cipher with flaws that leak parts of hidden text like login
+      cookies. Standards banned RC4 in 2015, and modern browsers no longer support it. Turn it off.
+    technical: "RC4 suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!RC4;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!RC4"
+    side_effects: "Very old clients like Windows XP IE 8 that lack AES support will no longer connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_RC4 <host>`."
+
+  - id: CIPHER_64BIT_BLOCK
+    title: "Server accepts 3DES or other 64-bit block ciphers"
+    factors: {S: 3, E: 1, I: 1, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-131A Rev. 2 disallows 3DES encryption after 2023 (S=3). SWEET32 needs roughly 32 GB
+      on one connection (E=1) to leak partial secrets (I=1) mostly from older clients (X=1).
+    refs:
+      - {std: "NIST-SP-800-131Ar2", section: "2"}
+      - {std: "RFC-9325", section: "4.2.1"}
+    plain: >
+      Your server allows 3DES or similar small-block ciphers. On long links, an attacker who captures
+      gigabytes of traffic can use the SWEET32 flaw to recover secret cookies. Remove 3DES and other 64-bit encryption options from your TLS config.
+    technical: "64-bit block cipher suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!3DES:!DES;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!3DES:!DES"
+    side_effects: "Clients without AES support (such as Internet Explorer 8 on Windows XP) will fail to connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_64BIT_BLOCK <host>`."
+
+  - id: CIPHER_NO_FORWARD_SECRECY
+    title: "Some connections lack forward secrecy"
+    factors: {S: 2, E: 1, I: 2, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 and RFC 9325 strongly recommend ephemeral key exchange (S=2). If the server's
+      private key is ever stolen or leaked (E=1), recorded past sessions can all be decrypted (I=2, X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "RFC-9325", section: "4.2"}
+    plain: >
+      Your server accepts encryption options without forward secrecy (such as static RSA). If someone steals your server key later,
+      they can unlock past traffic they saved earlier. Use ECDHE options and remove static RSA options in your TLS config.
+    technical: "Static key exchange suites accepted ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!kRSA:!kDH:!kECDH;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!kRSA:!kDH:!kECDH"
+    side_effects: "Legacy bots or Java 6 clients that lack ECDHE and DHE will fail to connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_NO_FORWARD_SECRECY <host>`."
+
+  - id: CIPHER_CBC
+    title: "Server accepts CBC-mode cipher suites"
+    factors: {S: 1, E: 1, I: 1, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      Mozilla v6.0 advises against CBC suites (S=1), while NIST SP 800-52 Rev. 2 still permits them on
+      TLS 1.2. Timing attacks like Lucky Thirteen are mostly mitigated (E=1) with limited impact (I=1, X=1).
+    refs:
+      - {std: "MOZILLA-TLS-v6", section: "Intermediate configuration"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+    plain: >
+      Your server accepts older CBC encryption options on TLS 1.2. These options have faced timing flaws
+      that can leak data. Replace CBC options with modern AEAD ones like AES-GCM in your TLS config.
+    technical: "CBC suites accepted on TLS 1.2 or earlier ({count}): {ciphers}."
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305"
+    side_effects: "Clients that do not support TLS 1.2 AEAD suites (such as older Safari or Android 4.x) cannot connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_CBC <host>`."
+
+  - id: CIPHER_NO_SERVER_ORDER
+    title: "Server lets clients pick weaker cipher suites"
+    factors: {S: 1, E: 1, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      Mozilla guidance and NIST SP 800-52 Rev. 2 discuss preference when weak suites remain (S=1).
+      Requires a client or MITM requesting a weaker suite (E=1), degrading session security (I=1, X=1).
+    refs:
+      - {std: "MOZILLA-TLS-v6", section: "Intermediate configuration"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+    plain: >
+      Your server still accepts weak encryption options and lets each visitor pick which one to use. An old or
+      tricked client can choose a weak option instead of a strong one. Turn on server cipher order so your server picks first.
+    technical: "Server accepted client cipher preference alongside weaker suites on: {protocols}."
+    remediation:
+      nginx: "ssl_prefer_server_ciphers on;"
+      apache: "SSLHonorCipherOrder on"
+    side_effects: "The server's cipher list order controls selection; place strong AEAD suites first."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CIPHER_NO_SERVER_ORDER <host>`."
+
+  - id: DH_WEAK
+    title: "Weak Diffie-Hellman parameters"
+    factors: {S: 3, E: 1, I: 2, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-131A Rev. 2 and RFC 9325 require at least 2048-bit finite-field DH groups (S=3).
+      Precomputation against small primes takes substantial compute (E=1) but decrypts sessions (I=2, X=1).
+    refs:
+      - {std: "NIST-SP-800-131Ar2", section: "Table 2"}
+      - {std: "RFC-9325", section: "4.2"}
+    plain: >
+      Your server uses a weak Diffie-Hellman key-exchange size under 2048 bits. Well-funded attackers can break
+      small key-exchange groups and read encrypted links. Use a 2048-bit DH file or switch to ECDHE in your TLS config.
+    technical: "DHE prime size is {bits} bits (minimum 2048 bits required)."
+    remediation:
+      nginx: "ssl_dhparam /etc/ssl/dh2048.pem; # or remove DHE from ssl_ciphers and use ECDHE only"
+      apache: "SSLOpenSSLConfCmd DHParameters \"/etc/ssl/dh2048.pem\" # or remove DHE from SSLCipherSuite"
+    side_effects: "Clients relying strictly on 1024-bit DHE (such as Java 7) will fail if DHE is removed or upgraded."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify DH_WEAK <host>`."
+
+  - id: CERT_EXPIRED
+    title: "Certificate has expired"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires valid certificate lifetimes (S=3). Expired certificates train users
+      to bypass warnings, enabling MITM spoofing (E=2, I=2) across all modern clients (X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "RFC-9325", section: "6.1"}
+    plain: >
+      Your server certificate is past its end date. Browsers block the page with a big warning, and
+      users who click past it cannot tell your site from a fake one. Renew your certificate right away.
+    technical: "Certificate {subject} expired on {not_after}."
+    remediation:
+      nginx: "ssl_certificate /etc/letsencrypt/live/<host>/fullchain.pem;\nssl_certificate_key /etc/letsencrypt/live/<host>/privkey.pem;"
+      apache: "SSLCertificateFile /etc/letsencrypt/live/<host>/fullchain.pem\nSSLCertificateKeyFile /etc/letsencrypt/live/<host>/privkey.pem"
+    side_effects: "Requires issuing a valid replacement certificate and reloading the web server."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_EXPIRED <host>`."
+
+  - id: CERT_NOT_YET_VALID
+    title: "Certificate is not yet valid"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires valid certificate dates (S=3). Visitors see hard browser warnings
+      that normalize bypassing trust checks (E=2, I=2) for every client (X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "RFC-9325", section: "6.1"}
+    plain: >
+      Your certificate has a start date in the future, so browsers reject it right now. This often
+      means the server clock is wrong or the certificate dates are bad. Check the clock or renew it.
+    technical: "Certificate {subject} is not valid until {not_before}."
+    remediation:
+      nginx: "# Sync server time (timedatectl) or point ssl_certificate to a currently valid certificate."
+      apache: "# Sync server time (timedatectl) or point SSLCertificateFile to a currently valid certificate."
+    side_effects: "Requires NTP synchronization or certificate replacement."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_NOT_YET_VALID <host>`."
+
+  - id: CERT_UNTRUSTED
+    title: "Certificate is not trusted"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires certificates from a trusted CA (S=3). Without a trusted anchor,
+      any MITM can present a self-signed certificate without detection (E=2, I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "RFC-9325", section: "6.1"}
+    plain: >
+      Browsers do not trust the signer of your certificate, such as when a certificate is self-signed.
+      Visitors see a security warning, and a fake certificate looks the same. Use a trusted CA.
+    technical: "Chain verification failed ({reason}) against {store}. {detail}"
+    remediation:
+      nginx: "ssl_certificate /etc/letsencrypt/live/<host>/fullchain.pem;\nssl_certificate_key /etc/letsencrypt/live/<host>/privkey.pem;"
+      apache: "SSLCertificateFile /etc/letsencrypt/live/<host>/fullchain.pem\nSSLCertificateKeyFile /etc/letsencrypt/live/<host>/privkey.pem"
+    side_effects: "Internal systems using a private CA require distributing that CA root to clients."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_UNTRUSTED <host>`."
+
+  - id: CERT_INCOMPLETE_CHAIN
+    title: "Certificate chain is incomplete"
+    factors: {S: 3, E: 1, I: 2, X: 2}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires sending the complete certification path (S=3). While browsers may
+      cache intermediates, API clients and phones fail validation (E=1, I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "RFC-9325", section: "6.1"}
+    plain: >
+      Your server does not send the middle certificates needed to link your certificate to a trusted
+      root. Many phones and tools refuse to connect. Send the full chain file from your CA.
+    technical: "Chain verification failed ({reason}) against {store}. {detail}"
+    remediation:
+      nginx: "ssl_certificate /etc/ssl/<host>/fullchain.pem; # concatenate leaf certificate followed by intermediate CA(s)"
+      apache: "SSLCertificateFile /etc/ssl/<host>/fullchain.pem # include leaf and intermediate CA chain in PEM order"
+    side_effects: "None; standard TLS clients expect the full chain without the root."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_INCOMPLETE_CHAIN <host>`."
+
+  - id: CERT_HOSTNAME_MISMATCH
+    title: "Certificate does not match the server name"
+    factors: {S: 3, E: 2, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 and RFC 9325 require matching Subject Alternative Name entries (S=3).
+      Misnamed certificates break identity assurance and normalize warning bypasses (E=2, I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "RFC-9325", section: "6.1"}
+    plain: >
+      This certificate was made for another site name, not the one you scanned. Browsers block the
+      connection because they cannot verify the server name. Get a certificate that lists this host.
+    technical: "Host {host} does not match certificate SANs: {san}."
+    remediation:
+      nginx: "# Issue a certificate containing this hostname in SubjectAlternativeName and update ssl_certificate."
+      apache: "# Issue a certificate containing this hostname in SubjectAlternativeName and update SSLCertificateFile."
+    side_effects: "Virtual hosts sharing one IP need distinct ServerName / server_name blocks with SNI."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_HOSTNAME_MISMATCH <host>`."
+
+  - id: CERT_EXPIRING_SOON
+    title: "Certificate expires within 30 days"
+    factors: {S: 1, E: 0, I: 1, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      Secondary operational guidance flags certificates within 30 days of expiry (S=1). There is no
+      cryptographic exploit yet (E=0), though imminent outage affects all users (I=1, X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
+    plain: >
+      Your certificate will expire in less than 30 days. When it runs out, browsers will block visitors
+      with a warning screen. Renew the certificate soon and turn on auto-renewal.
+    technical: "Certificate {subject} expires in {days} days ({not_after})."
+    remediation:
+      nginx: "# Renew via ACME (e.g. certbot renew) and reload nginx."
+      apache: "# Renew via ACME (e.g. certbot renew) and reload Apache."
+    side_effects: "None when renewing before expiry."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_EXPIRING_SOON <host>`."
+
+  - id: CERT_WEAK_KEY
+    title: "Certificate key is too short"
+    factors: {S: 3, E: 1, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-131A Rev. 2 and SP 800-57 Part 1 Rev. 5 require at least 2048-bit RSA/DSA or 224-bit
+      ECC keys (S=3). Factoring 1024-bit RSA requires high resources (E=1) but compromises identity (I=2, X=2).
+    refs:
+      - {std: "NIST-SP-800-131Ar2", section: "Table 1"}
+      - {std: "NIST-SP-800-57p1r5", section: "5.6.1"}
+    plain: >
+      The public key inside your certificate is shorter than modern standards allow. Attackers with
+      enough compute power can break short keys and fake your site. Issue a new 2048-bit or ECDSA key.
+    technical: "{key_type} key of {bits} bits in {subject}."
+    remediation:
+      nginx: "# Generate an RSA 2048+ or ECDSA P-256 key and point ssl_certificate / ssl_certificate_key to the new cert."
+      apache: "# Generate an RSA 2048+ or ECDSA P-256 key and point SSLCertificateFile / SSLCertificateKeyFile to the new cert."
+    side_effects: "Clients pinned to the old public key fingerprint must update their pins."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_WEAK_KEY <host>`."
+
+  - id: CERT_WEAK_SIGNATURE
+    title: "Certificate uses a weak signature algorithm"
+    factors: {S: 3, E: 2, I: 2, X: 1}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-131A Rev. 2 disallows SHA-1 for certificate signatures (S=3). Chosen-prefix SHA-1
+      collisions are demonstrated (E=2), allowing forged certificates (I=2) rejected by modern clients (X=1).
+    refs:
+      - {std: "NIST-SP-800-131Ar2", section: "Table 8"}
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+    plain: >
+      Your certificate uses an old signature hash like SHA-1 or MD5. Researchers have shown how to forge
+      SHA-1 signatures, so browsers block them. Replace it with a certificate signed using SHA-256.
+    technical: "Signature algorithm {algorithm} in {subject}."
+    remediation:
+      nginx: "# Reissue the certificate using SHA-256 (sha256WithRSAEncryption or ecdsa-with-SHA256) and reload nginx."
+      apache: "# Reissue the certificate using SHA-256 (sha256WithRSAEncryption or ecdsa-with-SHA256) and reload Apache."
+    side_effects: "Clients predating Windows XP SP3 (without SHA-256 support) cannot validate SHA-256 chains."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CERT_WEAK_SIGNATURE <host>`."
+
+  - id: CONFIG_NO_SECURE_RENEGOTIATION
+    title: "Secure renegotiation is not supported"
+    factors: {S: 3, E: 2, I: 2, X: 1}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 requires RFC 5746 secure renegotiation on TLS 1.2 and earlier (S=3). An
+      active MITM can splice prefix plaintext (E=2) to hijack or tamper sessions (I=2, X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.6"}
+      - {std: "RFC-9325", section: "3.5"}
+    plain: >
+      Your server lacks a standard fix from 2009 called secure renegotiation. Without it, an attacker
+      can inject data at the start of a user request. Update your TLS library to a maintained version.
+    technical: "ServerHello did not echo renegotiation_info (RFC 5746)."
+    remediation:
+      nginx: "# Upgrade OpenSSL/nginx to a version supporting RFC 5746 (all current releases enable secure renegotiation by default)."
+      apache: "# Upgrade OpenSSL/Apache to a version supporting RFC 5746; avoid SSLInsecureRenegotiation on."
+    side_effects: "Very old clients lacking RFC 5746 cannot renegotiate mid-session."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CONFIG_NO_SECURE_RENEGOTIATION <host>`."
+
+  - id: CONFIG_NO_FALLBACK_SCSV
+    title: "No downgrade protection (TLS_FALLBACK_SCSV)"
+    factors: {S: 2, E: 1, I: 1, X: 1}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 recommends RFC 7507 fallback SCSV when multiple versions exist (S=2). Modern
+      browsers rarely retry downgraded handshakes (E=1) with partial risk when legacy versions are on (I=1, X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.1.1"}
+      - {std: "RFC-9325", section: "3.1.2"}
+    plain: >
+      Your server does not block attackers from tricking browsers into using an older TLS version.
+      Without downgrade protection, an attacker can force a weaker link and run old attacks. Keep only TLS 1.2 and TLS 1.3 enabled, or update your TLS software.
+    technical: "Downgraded ClientHello with TLS_FALLBACK_SCSV was accepted."
+    remediation:
+      nginx: "ssl_protocols TLSv1.2 TLSv1.3; # and upgrade OpenSSL to support TLS_FALLBACK_SCSV"
+      apache: "SSLProtocol -all +TLSv1.2 +TLSv1.3 # and upgrade OpenSSL to support TLS_FALLBACK_SCSV"
+    side_effects: "None for compliant TLS clients."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify CONFIG_NO_FALLBACK_SCSV <host>`."
+
+  - id: HSTS_MISSING
+    title: "HTTP Strict Transport Security (HSTS) is not set"
+    factors: {S: 2, E: 1, I: 1, X: 2}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 recommends HSTS for HTTPS services (S=2). An on-path attacker on a first
+      plain HTTP visit can strip HTTPS links (E=1) to intercept cookies or traffic (I=1) for all users (X=2).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "4.5.2"}
+      - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
+    plain: >
+      Your server does not send the HSTS header that tells browsers to always use HTTPS. Without it, an
+      attacker on public Wi-Fi can catch a visitor's plain HTTP request before the redirect happens. Add the Strict-Transport-Security header to your HTTPS config.
+    technical: "No Strict-Transport-Security header on {url}."
+    remediation:
+      nginx: "add_header Strict-Transport-Security \"max-age=63072000\" always;"
+      apache: "Header always set Strict-Transport-Security \"max-age=63072000\""
+    side_effects: "Browsers will refuse plain HTTP access to this host until max-age expires; verify HTTPS works first."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify HSTS_MISSING <host>`."
+
+  - id: HSTS_SHORT
+    title: "HSTS max-age is short"
+    factors: {S: 1, E: 1, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      Mozilla v6.0 recommends at least 180 days / 2 years for HSTS (S=1). Short lifetimes reopen a
+      window for SSL-stripping on the next uncached visit (E=1, I=1, X=1).
+    refs:
+      - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
+      - {std: "NIST-SP-800-52r2", section: "4.5.2"}
+    plain: >
+      Your HSTS header expires in under 180 days. Browsers soon forget to force HTTPS for your site,
+      which opens a window for downgrade tricks. Raise max-age to at least one or two years.
+    technical: "Strict-Transport-Security max-age={max_age} (below 15552000 seconds / 180 days)."
+    remediation:
+      nginx: "add_header Strict-Transport-Security \"max-age=63072000\" always;"
+      apache: "Header always set Strict-Transport-Security \"max-age=63072000\""
+    side_effects: "Browsers cache the HTTPS-only rule longer; ensure TLS stays active for the full period."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify HSTS_SHORT <host>`."
+
+  - id: VULN_HEARTBLEED
+    title: "Vulnerable to Heartbleed (CVE-2014-0160)"
+    factors: {S: 0, E: 3, I: 3, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      Implementation flaw rather than a standards rule (S=0). Exploitable remotely without MITM (E=3)
+      to read server memory including private keys and passwords (I=3) across current clients (X=2); Critical floor applies.
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+    plain: >
+      Your server is vulnerable to Heartbleed. Anyone on the internet can send a crafted probe and read
+      chunks of server memory, including private keys and user passwords. Upgrade OpenSSL, revoke old certificates, and replace your keys.
+    technical: "{evidence}"
+    remediation:
+      nginx: "# Upgrade OpenSSL beyond 1.0.1f (to a patched release), restart nginx, revoke old certs, and reissue new keys."
+      apache: "# Upgrade OpenSSL beyond 1.0.1f (to a patched release), restart Apache, revoke old certs, and reissue new keys."
+    side_effects: "Existing certificates and session secrets must be rotated after patching."
+    verify: "Upgrade and restart the server, then run `cipheraudit verify VULN_HEARTBLEED <host>`."
+
+  - id: VULN_CCS_INJECTION
+    title: "Vulnerable to OpenSSL CCS injection (CVE-2014-0224)"
+    factors: {S: 2, E: 2, I: 2, X: 2}
+    effort: 3
+    obsolete_ssl: false
+    justification: >
+      Violates secure handshake state requirements in RFC 9325 (S=2). An active MITM can force zero
+      master secrets on vulnerable OpenSSL builds (E=2) to decrypt and alter sessions (I=2, X=2).
+    refs:
+      - {std: "RFC-9325", section: "3.1.1"}
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+    plain: >
+      Your TLS library lets an attacker send an early handshake message to weaken session keys. With a
+      man-in-the-middle position, they can read or alter traffic. Upgrade OpenSSL to fix this bug.
+    technical: "{evidence}"
+    remediation:
+      nginx: "# Upgrade OpenSSL to a patched release (1.0.1h+, 1.0.2+, or 3.x) and restart nginx."
+      apache: "# Upgrade OpenSSL to a patched release (1.0.1h+, 1.0.2+, or 3.x) and restart Apache."
+    side_effects: "Requires restarting the web server after upgrading OpenSSL."
+    verify: "Upgrade and restart the server, then run `cipheraudit verify VULN_CCS_INJECTION <host>`."
+
+  - id: VULN_CRIME
+    title: "TLS compression enabled (CRIME)"
+    factors: {S: 3, E: 2, I: 1, X: 1}
+    effort: 1
+    obsolete_ssl: false
+    justification: >
+      NIST SP 800-52 Rev. 2 and RFC 9325 forbid TLS-level compression (S=3). An attacker injecting
+      chosen request bytes can probe cookie bytes via compressed lengths (E=2, I=1) on older clients (X=1).
+    refs:
+      - {std: "NIST-SP-800-52r2", section: "3.6"}
+      - {std: "RFC-9325", section: "3.3"}
+    plain: >
+      Your server compresses TLS traffic before encrypting it. By watching how the encrypted message size
+      changes, an attacker can guess secrets like login cookies. Turn TLS compression off in Apache, or use a modern OpenSSL build without compression.
+    technical: "{evidence}"
+    remediation:
+      nginx: "# Upgrade OpenSSL/nginx; modern builds disable TLS compression automatically."
+      apache: "SSLCompression off"
+    side_effects: "None; HTTP-level compression on static assets is separate from TLS-layer compression."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify VULN_CRIME <host>`."
+
+  - id: VULN_ROBOT
+    title: "Vulnerable to RSA padding oracle (ROBOT)"
+    factors: {S: 3, E: 2, I: 2, X: 1}
+    effort: 2
+    obsolete_ssl: false
+    justification: >
+      RFC 9325 deprecates static RSA key exchange that enables Bleichenbacher oracles (S=3). Public
+      oracle probes recover RSA signatures or decrypt recorded RSA handshakes (E=2, I=2, X=1).
+    refs:
+      - {std: "RFC-9325", section: "4.2"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+    plain: >
+      Your server leaks small clues when decrypting static RSA handshakes. An attacker can send probes
+      to decrypt recorded traffic or forge signatures. Remove static RSA encryption options from your TLS config and update TLS software.
+    technical: "{evidence}"
+    remediation:
+      nginx: "ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!kRSA;"
+      apache: "SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:!kRSA"
+    side_effects: "Clients that only support static RSA key exchange will no longer connect."
+    verify: "Run `nginx -t` or `apachectl configtest`, reload the server, then run `cipheraudit verify VULN_ROBOT <host>`."

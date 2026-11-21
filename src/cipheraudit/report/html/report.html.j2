@@ -13,68 +13,126 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 40px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 36px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
   .muted { color: var(--muted); }
   .summary { display:grid; grid-template-columns: auto 1fr; gap: 24px; align-items:center; margin-top: 20px;
              background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 20px; }
-  .grade { font-size: 64px; font-weight: 800; line-height:1; text-align:center; min-width: 110px; }
+  .grade { font-size: 58px; font-weight: 800; line-height:1; text-align:center; min-width: 120px; }
   .grade small { display:block; font-size: 15px; font-weight: 600; color: var(--muted); margin-top: 6px; }
-  .grade-A{color:var(--good)} .grade-B{color:var(--good)} .grade-C,.grade-D{color:var(--medium)} .grade-E,.grade-F{color:var(--critical)}
+  .grade-A,.grade-B{color:var(--good)} .grade-C,.grade-D{color:var(--medium)} .grade-F{color:var(--critical)} .grade-Incomplete{color:var(--medium); font-size:32px;}
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
   ol.top { margin: 8px 0 0; padding-left: 20px; }
   .badge { display:inline-block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
            padding: 2px 8px; border-radius: 999px; color:#fff; }
   .sev-critical{background:var(--critical)} .sev-high{background:var(--high)} .sev-medium{background:var(--medium)}
   .sev-low{background:var(--low)} .sev-info{background:var(--info)}
-  .finding { border:1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  .finding { border:1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
   .finding.critical{border-left-color:var(--critical)} .finding.high{border-left-color:var(--high)}
   .finding.medium{border-left-color:var(--medium)} .finding.low{border-left-color:var(--low)} .finding.info{border-left-color:var(--info)}
-  .finding h3 { margin: 6px 0; font-size: 16px; }
+  .finding h3 { margin: 8px 0 6px; font-size: 16px; }
   .finding p { margin: 6px 0; }
+  .snippets { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+  pre { background: var(--card); border:1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x:auto; margin:4px 0; font-size:13px; }
   details summary { cursor: pointer; color: var(--muted); }
   code, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
   table { width:100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
   th, td { text-align:left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
   .table-wrap { overflow-x: auto; }
-  @media (max-width: 600px) { .summary { grid-template-columns: 1fr; } .grade { text-align:left; } }
+  footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 680px) { .summary, .snippets { grid-template-columns: 1fr; } .grade { text-align:left; } }
 </style>
 </head>
 <body>
 <main>
+  <!-- 1. Target and scan time -->
   <h1>TLS security report</h1>
-  <div class="muted">{{ scan.target.host }}:{{ scan.target.port }} ({{ scan.target.ip }}) · scanned {{ scan.started_at.strftime("%Y-%m-%d %H:%M UTC") }} · cipherAudit {{ report.tool_version }}</div>
+  <div class="muted">
+    {{ scan.target.host }}:{{ scan.target.port }} ({{ scan.target.ip or "config" }}) ·
+    scanned {{ scan.started_at.strftime("%Y-%m-%d %H:%M UTC") }} ·
+    source: {{ scan.source }}{% if report.redacted %} · redacted{% endif %}
+  </div>
 
+  <!-- 2. Score, grade and disclaimer -->
   <section class="summary">
-    <div class="grade grade-{{ report.grade }}">{{ report.grade }}<small>{{ report.score }}/100</small></div>
+    <div class="grade grade-{{ report.grade }}">
+      {{ report.grade }}
+      <small>{% if report.score is not none %}{{ report.score }}/100{% else %}Evidence incomplete{% endif %}</small>
+    </div>
     <div>
-      {% if top %}
-      <strong>Most important issues</strong>
-      <ol class="top">
-        {% for f in top %}<li><strong>{{ f.title }}.</strong> {{ f.plain }}</li>{% endfor %}
-      </ol>
-      {% else %}
-      <strong>No significant issues found.</strong>
+      <p style="margin-top:0"><strong>Configuration severity score:</strong> {{ report.disclaimer }}</p>
+      {% if report.scoring.cap_reason %}
+      <p class="muted">Capped at {{ report.scoring.cap }} by: {{ report.scoring.cap_reason }}.</p>
       {% endif %}
-      <p class="muted" style="margin-bottom:0">Post-quantum readiness: {{ report.pq_explanation }}</p>
+      <p class="muted" style="margin-bottom:0">{{ method }}</p>
     </div>
   </section>
 
+  <!-- 3. Top findings in priority order -->
+  <h2>Top priority issues</h2>
+  {% if top %}
+  <ol class="top">
+    {% for f in top %}
+    <li><strong>#{{ f.priority_rank }} {{ f.title }} ({{ f.severity.value }}).</strong> {{ f.plain }}</li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>No significant issues found.</p>
+  {% endif %}
+
+  <!-- 4. Post-quantum readiness and limits -->
+  <h2>Post-quantum key exchange readiness (unscored)</h2>
+  <div class="card">
+    <p style="margin-top:0"><strong>{{ report.pq_readiness.summary }}</strong></p>
+    {% if report.pq_readiness.groups %}
+    <div class="table-wrap"><table>
+      <tr><th>RFC 10024 Group</th><th>Status</th><th>Evidence</th></tr>
+      {% for g in report.pq_readiness.groups %}
+      <tr><td class="mono">{{ g.name }}</td><td>{{ g.status.replace("_", " ") }}</td><td class="mono">{{ g.evidence }}</td></tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+    <p><strong>Standards:</strong>
+      {% for r in report.pq_readiness.citations %}{{ r.std }} ({{ r.version }}, s. {{ r.section }}){% if not loop.last %}; {% endif %}{% endfor %}
+    </p>
+    <p class="muted" style="margin-bottom:0"><strong>Limits:</strong> {{ report.pq_readiness.limitations }}</p>
+  </div>
+
+  <!-- 5. Full finding list -->
   <h2>All findings ({{ report.findings | length }})</h2>
   {% for f in report.findings %}
   <article class="finding {{ f.severity.value }}">
-    <span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span>
+    <span class="badge sev-{{ f.severity.value }}">#{{ f.priority_rank }} {{ f.severity.value }}</span>
+    <span class="muted" style="margin-left:8px;">
+      B={{ f.base_points }} (S={{ f.factors.S }}, E={{ f.factors.E }}, I={{ f.factors.I }}, X={{ f.factors.X }}) ·
+      effort {{ f.effort }} · {{ "configured" if f.source == "config" else "observed" }}
+    </span>
     <h3>{{ f.title }}</h3>
     <p>{{ f.plain }}</p>
-    <p><strong>Fix:</strong> {{ f.remediation }}</p>
-    <p class="muted">{{ f.nist | join("; ") }}</p>
+    <div class="snippets">
+      <div><strong>nginx</strong><pre><code>{{ f.remediation.nginx }}</code></pre></div>
+      <div><strong>Apache</strong><pre><code>{{ f.remediation.apache }}</code></pre></div>
+    </div>
+    <p><strong>Side effects:</strong> {{ f.side_effects }}</p>
+    <p><strong>Verify:</strong> <code>{{ f.verify }}</code></p>
+    <p class="muted"><strong>Standards:</strong>
+      {% for r in f.refs %}{{ r.std }} ({{ r.version }}, s. {{ r.section }}){% if not loop.last %}; {% endif %}{% endfor %}
+    </p>
     <details><summary>Technical detail</summary><p class="mono">{{ f.technical }}</p></details>
   </article>
   {% else %}
   <p>No findings.</p>
   {% endfor %}
 
-  <h2>Protocols</h2>
+  {% if report.suggested_diff %}
+  <h2>Suggested configuration diff</h2>
+  <pre><code>{{ report.suggested_diff }}</code></pre>
+  {% endif %}
+
+  <!-- 6. Raw evidence -->
+  <h2>Raw evidence</h2>
+  <h3>Protocols</h3>
   {% if scan.protocols %}
   <div class="table-wrap"><table>
     <tr><th>Version</th><th>Supported</th></tr>
@@ -86,9 +144,9 @@
   {% endif %}
 
   {% if scan.ciphers %}
-  <h2>Cipher suites</h2>
+  <h3>Cipher suites</h3>
   {% for pc in scan.ciphers.per_protocol %}
-  <h3>{{ pc.protocol.value }} <span class="muted">({{ {True: "server order", False: "client order", None: "order unknown"}[pc.server_order] }})</span></h3>
+  <h4>{{ pc.protocol.value }} <span class="muted">({{ {True: "server order", False: "client order", None: "order unknown"}[pc.server_order] }})</span></h4>
   <div class="table-wrap"><table>
     <tr><th>IANA name</th><th>OpenSSL name</th><th>Category</th><th>Forward secrecy</th><th>Bits</th></tr>
     {% for c in pc.ciphers %}
@@ -103,9 +161,9 @@
   {% endif %}
 
   {% if scan.certificate %}
-  <h2>Certificates</h2>
+  <h3>Certificates</h3>
   {% for ch in scan.certificate.chains %}
-  <h3>{{ ch.key_family }} certificate <span class="muted">· trust: {{ "trusted" if ch.trust.trusted else (ch.trust.reason or "unknown") }} · hostname: {{ "match" if ch.trust.hostname_match else "mismatch" }}</span></h3>
+  <h4>{{ ch.key_family }} certificate <span class="muted">· trust: {{ "trusted" if ch.trust.trusted else (ch.trust.reason or "unknown") }} · hostname: {{ "match" if ch.trust.hostname_match else "mismatch" }}</span></h4>
   <div class="table-wrap"><table>
     <tr><th>Subject</th><th>Issuer</th><th>Key</th><th>Signature</th><th>Expires</th></tr>
     {% for c in ch.chain %}
@@ -116,18 +174,34 @@
   {% endif %}
 
   {% if scan.vulns %}
-  <h2>Vulnerability checks</h2>
+  <h3>Vulnerability checks</h3>
   <div class="table-wrap"><table>
     <tr><th>Check</th><th>Result</th><th>Evidence</th></tr>
     {% for v in scan.vulns %}<tr><td>{{ v.id }}</td><td>{{ v.status.replace("_", " ") }}</td><td>{{ v.evidence }}</td></tr>{% endfor %}
   </table></div>
   {% endif %}
 
-  <h2>How the score is calculated</h2>
-  <p>{{ method }}</p>
-  <p class="muted">This scan: {{ report.scoring.total_deductions }} points deducted{% if report.scoring.cap_reason %}, capped at {{ report.scoring.cap }} by “{{ report.scoring.cap_reason }}”{% endif %}.</p>
-  <p class="muted">Authorization: confirmed via {{ report.authorization.method.replace("_", " ") }} at {{ report.authorization.confirmed_at }}.</p>
-  {% if scan.errors %}<h2>Scan errors</h2><ul>{% for e in scan.errors %}<li class="mono">{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if scan.errors %}<h3>Scan errors</h3><ul>{% for e in scan.errors %}<li class="mono">{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+  <!-- 7. Footer: versions, checksum, authorisation, pinned standards -->
+  <footer>
+    <p>
+      <strong>Tool version:</strong> {{ report.tool_version }} ·
+      <strong>Engine version:</strong> {{ report.engine_version }} ·
+      <strong>Rule-pack version:</strong> {{ report.rule_pack_version }}<br>
+      <strong>Integrity checksum (content_sha256):</strong> <code>{{ report.content_sha256 }}</code><br>
+      <strong>Authorisation:</strong> {{ report.authorization.method.replace("_", " ") }} by {{ report.authorization.operator }} at {{ report.authorization.confirmed_at }} (allow_private={{ report.authorization.allow_private }}).
+    </p>
+    <details>
+      <summary>Pinned standards baseline ({{ standards | length }} publications)</summary>
+      <div class="table-wrap"><table>
+        <tr><th>ID</th><th>Publication</th><th>Version</th><th>Date</th><th>Status</th><th>Role</th></tr>
+        {% for s in standards %}
+        <tr><td class="mono">{{ s.id }}</td><td>{{ s.title }}</td><td>{{ s.version }}</td><td>{{ s.date }}</td><td>{{ s.status }}</td><td>{{ s.role }}</td></tr>
+        {% endfor %}
+      </table></div>
+    </details>
+  </footer>
 </main>
 </body>
 </html>

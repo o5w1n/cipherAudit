@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib import resources
 
-from cipheraudit.wire.constants import ProtocolVersion
+from cipheraudit.models.results import CipherInfo, ProtocolVersion
 
 
 @dataclass(frozen=True)
@@ -33,14 +33,8 @@ class CipherSuite:
         return f"0x{self.code:04X}"
 
 
-@dataclass(frozen=True)
-class SSLv2Cipher:
-    code: int
-    name: str
-    openssl: str
-    enc: str
-    bits: int
-    export: bool
+# Hybrid ML-KEM groups defined by RFC 10024; the hybrid-group probe tests exactly these.
+RFC10024_GROUPS = (0x11EC, 0x11EB, 0x11ED)  # X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024
 
 
 @dataclass(frozen=True)
@@ -74,10 +68,8 @@ def cipher_suites() -> dict[int, CipherSuite]:
 
 
 @cache
-def sslv2_ciphers() -> dict[int, SSLv2Cipher]:
-    raw = _load("ciphers.json")["sslv2"]
-    assert isinstance(raw, list)
-    return {c["code"]: SSLv2Cipher(**c) for c in raw}
+def cipher_suites_by_name() -> dict[str, CipherSuite]:
+    return {s.iana: s for s in cipher_suites().values()}
 
 
 @cache
@@ -87,21 +79,9 @@ def named_groups() -> dict[int, NamedGroup]:
     return {g["id"]: NamedGroup(**g) for g in raw}
 
 
-# Key exchanges a server only negotiates with out-of-band setup (pre-shared keys, Kerberos, SRP).
-# Offering them is harmless but they crowd ClientHellos that some servers cap at 128 suites.
-SPECIAL_KX = frozenset({"PSK", "KRB5", "KRB5_EXPORT", "SRP", "ECCPWD", "GOST"})
-
-
-def suites_for(version: ProtocolVersion, include_special: bool = False) -> list[CipherSuite]:
-    """All suites valid for `version`, strongest first (AEAD+FS before legacy)."""
-    rank = {"AEAD": 0, "CBC": 1, "OTHER": 2, "3DES": 3, "RC4": 4, "DES": 5, "EXPORT": 6, "ANON": 7, "NULL": 8}
-    suites = [
-        s for s in cipher_suites().values()
-        if version in s.protocols and (include_special or (s.kx not in SPECIAL_KX and s.auth != "PSK"))
-    ]
-    return sorted(suites, key=lambda s: (rank[s.category], not s.fs, -s.bits, s.code))
-
-
-def suite_name(code: int) -> str:
-    suite = cipher_suites().get(code)
-    return suite.iana if suite else f"0x{code:04X}"
+def cipher_info(suite: CipherSuite) -> CipherInfo:
+    return CipherInfo(
+        code=suite.code, iana=suite.iana, openssl=suite.openssl, category=suite.category, kx=suite.kx,
+        auth=suite.auth, enc=suite.enc, bits=suite.bits, block_bits=suite.block_bits, mode=suite.mode,
+        mac=suite.mac, fs=suite.fs, aead=suite.aead, export=suite.export,
+    )
