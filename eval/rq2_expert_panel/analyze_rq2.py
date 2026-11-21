@@ -969,8 +969,8 @@ def generate_demo_responses(manifests_dir: Path | None = None) -> dict[str, Any]
 
     # Controlled synthetic differences in consensus:
     # - CIPHER_CBC: secondary ref matches consensus primary (any-ref exact, primary non-exact)
-    # - HSTS_MISSING: same-publication defensible section (NIST-SP-800-52r2 4.1 primary, 4.5.2 defensible)
-    # - VULN_HEARTBLEED: consensus selects RFC-9325 3.1.1 (mismatch against NIST-SP-800-52r2 3.1)
+    # - HSTS_MISSING: same-publication defensible section (RFC-6797 6.1 primary, 2.3.1 defensible)
+    # - VULN_HEARTBLEED: consensus selects RFC-9325 3.1.1 (mismatch against NIST-SP-800-52r2 3.4)
     # - PROTO_TLS13_MISSING & CIPHER_CBC severity shifted by 1 level
     # - S08 & S19 grade shifted by 1 letter; S05 priority order swapped in last two items
     con_part_a: dict[str, Any] = {}
@@ -981,8 +981,8 @@ def generate_demo_responses(manifests_dir: Path | None = None) -> dict[str, Any]
         if rid == "CIPHER_CBC" and len(refs) > 1:
             std, sec = refs[1]
         elif rid == "HSTS_MISSING":
-            std, sec = ("NIST-SP-800-52r2", "4.1")
-            alts = [{"std": "NIST-SP-800-52r2", "section": "4.5.2"}]
+            std, sec = ("RFC-6797", "6.1")
+            alts = [{"std": "RFC-6797", "section": "2.3.1"}]
         elif rid == "VULN_HEARTBLEED":
             std, sec = ("RFC-9325", "3.1.1")
 

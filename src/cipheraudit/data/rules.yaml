@@ -1,6 +1,6 @@
 # Versioned rule pack (Thesis §3.4.3 - §3.4.5).
 # All severity factors (S/E/I/X), standards references, plain-language text, and stack remediation live here.
-version: "1.0.0"
+version: "1.0.1"
 
 rules:
   - id: PROTO_SSL2_ENABLED
@@ -54,7 +54,8 @@ rules:
       RFC 8996 says TLS 1.0 and 1.1 MUST NOT be used (S=3). Known attacks like BEAST are mitigated
       in modern browsers (E=1), impact is partial disclosure (I=1), and only legacy clients use them (X=1).
     refs:
-      - {std: "RFC-8996", section: "Abstract, Section 1"}
+      - {std: "RFC-8996", section: "Section 4"}
+      - {std: "RFC-8996", section: "Section 5"}
       - {std: "NIST-SP-800-52r2", section: "3.1"}
     plain: >
       Your server still accepts TLS 1.0 or 1.1. Current browsers no longer use these old versions, and
@@ -75,8 +76,8 @@ rules:
       NIST SP 800-52 Rev. 2 requires TLS 1.3 support by January 2024 (S=2). There is no direct attack
       from lacking TLS 1.3 alone (E=0), but connections miss modern forward secrecy defaults (I=1, X=1).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.1.2"}
-      - {std: "RFC-9846", section: "1.2"}
+      - {std: "NIST-SP-800-52r2", section: "3.1"}
+      - {std: "RFC-9846", section: "1.3"}
     plain: >
       Your server does not offer TLS 1.3, the newest version of TLS. TLS 1.3 makes sites faster and
       drops many weak choices by default. Enable TLS 1.3 in your server config (requires OpenSSL 1.1.1 or newer).
@@ -97,7 +98,7 @@ rules:
       traffic immediately without active tampering (E=3), exposing full session content (I=2, X=2).
     refs:
       - {std: "NIST-SP-800-52r2", section: "3.3.1"}
-      - {std: "RFC-9325", section: "4.2"}
+      - {std: "RFC-9325", section: "4.1"}
     plain: >
       Your server can agree to send data with no encryption at all. Anyone watching the network can read
       every page and password sent to your site. Remove NULL (unencrypted) encryption options from your TLS config right away.
@@ -114,11 +115,11 @@ rules:
     effort: 2
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 requires server authentication (S=3). An active MITM can impersonate the
-      server trivially with public tools (E=2) to read or alter any session (I=2, X=2).
+      NIST SP 800-52 Rev. 2 permits only the cipher suites it lists, all of which authenticate the
+      server (S=3). An active MITM can impersonate the server trivially with public tools (E=2) to
+      read or alter any session (I=2, X=2).
     refs:
       - {std: "NIST-SP-800-52r2", section: "3.3.1"}
-      - {std: "RFC-9325", section: "4.2"}
     plain: >
       Your server allows connections where it never proves who it is. An attacker can pretend to be your
       server and read or change all traffic. Remove anonymous (aNULL) encryption options from your TLS config at once.
@@ -138,8 +139,8 @@ rules:
       NIST SP 800-131A Rev. 2 disallows keys under 112 bits (S=3). FREAK and Logjam downgrade attacks
       factor 512-bit export parameters with modest effort (E=2) to decrypt sessions (I=2, X=2).
     refs:
-      - {std: "NIST-SP-800-131Ar2", section: "2"}
-      - {std: "RFC-9325", section: "4.2"}
+      - {std: "NIST-SP-800-131Ar2", section: "1.2.1"}
+      - {std: "RFC-9325", section: "4.1"}
     plain: >
       Your server still allows weak export encryption from the 1990s. Attackers can break these tiny
       keys in hours on ordinary computers and read your traffic. Remove all export (EXP) encryption options from your TLS config.
@@ -160,7 +161,7 @@ rules:
       or repeated-session attacks (E=2) to leak cookies and short secrets (I=1) on legacy clients (X=1).
     refs:
       - {std: "NIST-SP-800-52r2", section: "3.3.1"}
-      - {std: "RFC-9325", section: "4.2.1"}
+      - {std: "RFC-9325", section: "4.1"}
     plain: >
       Your server allows RC4, an old cipher with flaws that leak parts of hidden text like login
       cookies. Standards banned RC4 in 2015, and modern browsers no longer support it. Turn it off.
@@ -177,11 +178,12 @@ rules:
     effort: 2
     obsolete_ssl: false
     justification: >
-      NIST SP 800-131A Rev. 2 disallows 3DES encryption after 2023 (S=3). SWEET32 needs roughly 32 GB
-      on one connection (E=1) to leak partial secrets (I=1) mostly from older clients (X=1).
+      NIST SP 800-131A Rev. 2 disallows three-key 3DES encryption after 2023 (S=3), and RFC 9325
+      advises against suites under 128-bit effective strength. SWEET32 needs roughly 32 GB on one
+      connection (E=1) to leak partial secrets (I=1) mostly from older clients (X=1).
     refs:
       - {std: "NIST-SP-800-131Ar2", section: "2"}
-      - {std: "RFC-9325", section: "4.2.1"}
+      - {std: "RFC-9325", section: "4.1"}
     plain: >
       Your server allows 3DES or similar small-block ciphers. On long links, an attacker who captures
       gigabytes of traffic can use the SWEET32 flaw to recover secret cookies. Remove 3DES and other 64-bit encryption options from your TLS config.
@@ -201,8 +203,8 @@ rules:
       NIST SP 800-52 Rev. 2 and RFC 9325 strongly recommend ephemeral key exchange (S=2). If the server's
       private key is ever stolen or leaked (E=1), recorded past sessions can all be decrypted (I=2, X=1).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
-      - {std: "RFC-9325", section: "4.2"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.1.1"}
+      - {std: "RFC-9325", section: "4.1"}
     plain: >
       Your server accepts encryption options without forward secrecy (such as static RSA). If someone steals your server key later,
       they can unlock past traffic they saved earlier. Use ECDHE options and remove static RSA options in your TLS config.
@@ -223,7 +225,7 @@ rules:
       TLS 1.2. Timing attacks like Lucky Thirteen are mostly mitigated (E=1) with limited impact (I=1, X=1).
     refs:
       - {std: "MOZILLA-TLS-v6", section: "Intermediate configuration"}
-      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.1.1"}
     plain: >
       Your server accepts older CBC encryption options on TLS 1.2. These options have faced timing flaws
       that can leak data. Replace CBC options with modern AEAD ones like AES-GCM in your TLS config.
@@ -240,11 +242,12 @@ rules:
     effort: 1
     obsolete_ssl: false
     justification: >
-      Mozilla guidance and NIST SP 800-52 Rev. 2 discuss preference when weak suites remain (S=1).
-      Requires a client or MITM requesting a weaker suite (E=1), degrading session security (I=1, X=1).
+      RFC 9325 requires servers to prefer the recommended AEAD suite over weaker suites, and NIST SP
+      800-52 Rev. 2 encourages administrators to configure a preference order (S=1). Requires a
+      client or MITM requesting a weaker suite (E=1), degrading session security (I=1, X=1).
     refs:
-      - {std: "MOZILLA-TLS-v6", section: "Intermediate configuration"}
-      - {std: "NIST-SP-800-52r2", section: "3.3.1"}
+      - {std: "RFC-9325", section: "4.2.1"}
+      - {std: "NIST-SP-800-52r2", section: "3.3.2.1"}
     plain: >
       Your server still accepts weak encryption options and lets each visitor pick which one to use. An old or
       tricked client can choose a weak option instead of a strong one. Turn on server cipher order so your server picks first.
@@ -264,8 +267,8 @@ rules:
       NIST SP 800-131A Rev. 2 and RFC 9325 require at least 2048-bit finite-field DH groups (S=3).
       Precomputation against small primes takes substantial compute (E=1) but decrypts sessions (I=2, X=1).
     refs:
-      - {std: "NIST-SP-800-131Ar2", section: "Table 2"}
-      - {std: "RFC-9325", section: "4.2"}
+      - {std: "NIST-SP-800-131Ar2", section: "Table 4"}
+      - {std: "RFC-9325", section: "4.5"}
     plain: >
       Your server uses a weak Diffie-Hellman key-exchange size under 2048 bits. Well-funded attackers can break
       small key-exchange groups and read encrypted links. Use a 2048-bit DH file or switch to ECDHE in your TLS config.
@@ -282,11 +285,12 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 requires valid certificate lifetimes (S=3). Expired certificates train users
-      to bypass warnings, enabling MITM spoofing (E=2, I=2) across all modern clients (X=2).
+      NIST SP 800-52 Rev. 2 and RFC 9325 require RFC 5280 path validation, which rejects expired
+      certificates (S=3). Expired certificates train users to bypass warnings, enabling MITM
+      spoofing (E=2, I=2) across all modern clients (X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
-      - {std: "RFC-9325", section: "6.1"}
+      - {std: "NIST-SP-800-52r2", section: "4.5.1"}
+      - {std: "RFC-9325", section: "7.1"}
     plain: >
       Your server certificate is past its end date. Browsers block the page with a big warning, and
       users who click past it cannot tell your site from a fake one. Renew your certificate right away.
@@ -303,11 +307,12 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 requires valid certificate dates (S=3). Visitors see hard browser warnings
-      that normalize bypassing trust checks (E=2, I=2) for every client (X=2).
+      NIST SP 800-52 Rev. 2 and RFC 9325 require RFC 5280 path validation, which rejects
+      certificates before their start date (S=3). Visitors see hard browser warnings that normalize
+      bypassing trust checks (E=2, I=2) for every client (X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
-      - {std: "RFC-9325", section: "6.1"}
+      - {std: "NIST-SP-800-52r2", section: "4.5.1"}
+      - {std: "RFC-9325", section: "7.1"}
     plain: >
       Your certificate has a start date in the future, so browsers reject it right now. This often
       means the server clock is wrong or the certificate dates are bad. Check the clock or renew it.
@@ -324,11 +329,12 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 requires certificates from a trusted CA (S=3). Without a trusted anchor,
-      any MITM can present a self-signed certificate without detection (E=2, I=2, X=2).
+      NIST SP 800-52 Rev. 2 and RFC 9325 require RFC 5280 path validation to a trusted anchor (S=3).
+      Without a trusted anchor, any MITM can present a self-signed certificate without detection
+      (E=2, I=2, X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
-      - {std: "RFC-9325", section: "6.1"}
+      - {std: "NIST-SP-800-52r2", section: "4.5.1"}
+      - {std: "RFC-9325", section: "7.1"}
     plain: >
       Browsers do not trust the signer of your certificate, such as when a certificate is self-signed.
       Visitors see a security warning, and a fake certificate looks the same. Use a trusted CA.
@@ -345,11 +351,12 @@ rules:
     effort: 1
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 requires sending the complete certification path (S=3). While browsers may
-      cache intermediates, API clients and phones fail validation (E=1, I=2, X=2).
+      RFC 9846 says each certificate the server sends SHOULD certify the one before it, so
+      intermediates are expected in the chain (S=3). While browsers may cache intermediates, API
+      clients and phones fail validation (E=1, I=2, X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
-      - {std: "RFC-9325", section: "6.1"}
+      - {std: "RFC-9846", section: "4.5.1"}
+      - {std: "RFC-9325", section: "7.1"}
     plain: >
       Your server does not send the middle certificates needed to link your certificate to a trusted
       root. Many phones and tools refuse to connect. Send the full chain file from your CA.
@@ -366,11 +373,12 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 and RFC 9325 require matching Subject Alternative Name entries (S=3).
-      Misnamed certificates break identity assurance and normalize warning bypasses (E=2, I=2, X=2).
+      NIST SP 800-52 Rev. 2 requires clients to terminate the connection when the name check fails,
+      and RFC 9325 requires host name validation (S=3). Misnamed certificates break identity
+      assurance and normalize warning bypasses (E=2, I=2, X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
-      - {std: "RFC-9325", section: "6.1"}
+      - {std: "NIST-SP-800-52r2", section: "4.5.1"}
+      - {std: "RFC-9325", section: "7.1"}
     plain: >
       This certificate was made for another site name, not the one you scanned. Browsers block the
       connection because they cannot verify the server name. Get a certificate that lists this host.
@@ -387,10 +395,11 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      Secondary operational guidance flags certificates within 30 days of expiry (S=1). There is no
-      cryptographic exploit yet (E=0), though imminent outage affects all users (I=1, X=2).
+      CipherAudit operational heuristic, not a standards requirement: certificates within 30 days of
+      expiry are flagged (S=1); Mozilla recommends 90-day lifespans, so renewal should be routine.
+      There is no cryptographic exploit yet (E=0), though imminent outage affects all users (I=1,
+      X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
       - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
     plain: >
       Your certificate will expire in less than 30 days. When it runs out, browsers will block visitors
@@ -411,7 +420,7 @@ rules:
       NIST SP 800-131A Rev. 2 and SP 800-57 Part 1 Rev. 5 require at least 2048-bit RSA/DSA or 224-bit
       ECC keys (S=3). Factoring 1024-bit RSA requires high resources (E=1) but compromises identity (I=2, X=2).
     refs:
-      - {std: "NIST-SP-800-131Ar2", section: "Table 1"}
+      - {std: "NIST-SP-800-131Ar2", section: "Table 2"}
       - {std: "NIST-SP-800-57p1r5", section: "5.6.1"}
     plain: >
       The public key inside your certificate is shorter than modern standards allow. Attackers with
@@ -429,11 +438,14 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-131A Rev. 2 disallows SHA-1 for certificate signatures (S=3). Chosen-prefix SHA-1
-      collisions are demonstrated (E=2), allowing forged certificates (I=2) rejected by modern clients (X=1).
+      NIST SP 800-131A Rev. 2 disallows SHA-1 for signature generation, NIST SP 800-52 Rev. 2
+      requires certificate signatures of at least 112-bit strength, and RFC 9325 says SHA-1 and MD5
+      MUST NOT be used (S=3). Chosen-prefix SHA-1 collisions are demonstrated (E=2), allowing forged
+      certificates (I=2) rejected by modern clients (X=1).
     refs:
       - {std: "NIST-SP-800-131Ar2", section: "Table 8"}
-      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
+      - {std: "NIST-SP-800-52r2", section: "3.2.1"}
+      - {std: "RFC-9325", section: "4.5"}
     plain: >
       Your certificate uses an old signature hash like SHA-1 or MD5. Researchers have shown how to forge
       SHA-1 signatures, so browsers block them. Replace it with a certificate signed using SHA-256.
@@ -453,7 +465,7 @@ rules:
       NIST SP 800-52 Rev. 2 requires RFC 5746 secure renegotiation on TLS 1.2 and earlier (S=3). An
       active MITM can splice prefix plaintext (E=2) to hijack or tamper sessions (I=2, X=1).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.6"}
+      - {std: "NIST-SP-800-52r2", section: "3.4.1.1"}
       - {std: "RFC-9325", section: "3.5"}
     plain: >
       Your server lacks a standard fix from 2009 called secure renegotiation. Without it, an attacker
@@ -471,11 +483,11 @@ rules:
     effort: 3
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 recommends RFC 7507 fallback SCSV when multiple versions exist (S=2). Modern
-      browsers rarely retry downgraded handshakes (E=1) with partial risk when legacy versions are on (I=1, X=1).
+      NIST SP 800-52 Rev. 2 requires fallback SCSV when the server supports versions before TLS 1.2
+      and does not support TLS 1.3 (S=2). Modern browsers rarely retry downgraded handshakes (E=1)
+      with partial risk when legacy versions are on (I=1, X=1).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.1.1"}
-      - {std: "RFC-9325", section: "3.1.2"}
+      - {std: "NIST-SP-800-52r2", section: "3.4.2.1"}
     plain: >
       Your server does not block attackers from tricking browsers into using an older TLS version.
       Without downgrade protection, an attacker can force a weaker link and run old attacks. Keep only TLS 1.2 and TLS 1.3 enabled, or update your TLS software.
@@ -492,10 +504,11 @@ rules:
     effort: 1
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 recommends HSTS for HTTPS services (S=2). An on-path attacker on a first
-      plain HTTP visit can strip HTTPS links (E=1) to intercept cookies or traffic (I=1) for all users (X=2).
+      RFC 6797 defines HSTS to defend against network attackers who strip HTTPS, and Mozilla
+      recommends it for HTTPS sites (S=2). An on-path attacker on a first plain HTTP visit can strip
+      HTTPS links (E=1) to intercept cookies or traffic (I=1) for all users (X=2).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "4.5.2"}
+      - {std: "RFC-6797", section: "2.3.1"}
       - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
     plain: >
       Your server does not send the HSTS header that tells browsers to always use HTTPS. Without it, an
@@ -513,11 +526,12 @@ rules:
     effort: 1
     obsolete_ssl: false
     justification: >
-      Mozilla v6.0 recommends at least 180 days / 2 years for HSTS (S=1). Short lifetimes reopen a
-      window for SSL-stripping on the next uncached visit (E=1, I=1, X=1).
+      Mozilla v6.0 recommends an HSTS max-age of two years; CipherAudit flags values under 180 days
+      as its own threshold (S=1). Short lifetimes reopen a window for SSL-stripping on the next
+      uncached visit (E=1, I=1, X=1).
     refs:
       - {std: "MOZILLA-TLS-v6", section: "Recommended configurations"}
-      - {std: "NIST-SP-800-52r2", section: "4.5.2"}
+      - {std: "RFC-6797", section: "6.1.1"}
     plain: >
       Your HSTS header expires in under 180 days. Browsers soon forget to force HTTPS for your site,
       which opens a window for downgrade tricks. Raise max-age to at least one or two years.
@@ -537,7 +551,7 @@ rules:
       Implementation flaw rather than a standards rule (S=0). Exploitable remotely without MITM (E=3)
       to read server memory including private keys and passwords (I=3) across current clients (X=2); Critical floor applies.
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.1"}
+      - {std: "NIST-SP-800-52r2", section: "3.4"}
     plain: >
       Your server is vulnerable to Heartbleed. Anyone on the internet can send a crafted probe and read
       chunks of server memory, including private keys and user passwords. Upgrade OpenSSL, revoke old certificates, and replace your keys.
@@ -575,10 +589,11 @@ rules:
     effort: 1
     obsolete_ssl: false
     justification: >
-      NIST SP 800-52 Rev. 2 and RFC 9325 forbid TLS-level compression (S=3). An attacker injecting
-      chosen request bytes can probe cookie bytes via compressed lengths (E=2, I=1) on older clients (X=1).
+      NIST SP 800-52 Rev. 2 requires all compression methods other than null to be disabled, and RFC
+      9325 advises against TLS-level compression (S=3). An attacker injecting chosen request bytes
+      can probe cookie bytes via compressed lengths (E=2, I=1) on older clients (X=1).
     refs:
-      - {std: "NIST-SP-800-52r2", section: "3.6"}
+      - {std: "NIST-SP-800-52r2", section: "3.7"}
       - {std: "RFC-9325", section: "3.3"}
     plain: >
       Your server compresses TLS traffic before encrypting it. By watching how the encrypted message size
@@ -596,10 +611,11 @@ rules:
     effort: 2
     obsolete_ssl: false
     justification: >
-      RFC 9325 deprecates static RSA key exchange that enables Bleichenbacher oracles (S=3). Public
-      oracle probes recover RSA signatures or decrypt recorded RSA handshakes (E=2, I=2, X=1).
+      RFC 9325 advises against static RSA key transport, which enables Bleichenbacher oracles, and
+      NIST SP 800-52 Rev. 2 is deprecating it (S=3). Public oracle probes recover RSA signatures or
+      decrypt recorded RSA handshakes (E=2, I=2, X=1).
     refs:
-      - {std: "RFC-9325", section: "4.2"}
+      - {std: "RFC-9325", section: "4.1"}
       - {std: "NIST-SP-800-52r2", section: "3.3.1"}
     plain: >
       Your server leaks small clues when decrypting static RSA handshakes. An attacker can send probes

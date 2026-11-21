@@ -211,7 +211,7 @@ def pq_readiness(scan: ScanResult) -> PqReadiness:
         ready=ready,
         summary=summary,
         groups=list(scan.pq_groups or []),
-        citations=_resolve_refs([{"std": "RFC-10024", "section": "3"}, {"std": "FIPS-203", "section": "1"}]),
+        citations=_resolve_refs([{"std": "RFC-10024", "section": "4"}, {"std": "FIPS-203", "section": "1"}]),
         limitations=PQ_LIMITATIONS,
     )
 

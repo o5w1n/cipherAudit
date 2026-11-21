@@ -213,9 +213,9 @@ def test_evaluate_rq2_perfect_match_and_perturbations() -> None:
     perturbed = json.loads(json.dumps(exact_payload))
     perturbed["consensus"]["part_a"]["VULN_HEARTBLEED"]["std"] = "RFC-9325"
     perturbed["consensus"]["part_a"]["VULN_HEARTBLEED"]["section"] = "4.2"
-    perturbed["consensus"]["part_a"]["HSTS_MISSING"]["section"] = "4.1"
+    perturbed["consensus"]["part_a"]["HSTS_MISSING"]["section"] = "6.1"
     perturbed["consensus"]["part_a"]["HSTS_MISSING"]["defensible_alternatives"] = [
-        {"std": "NIST-SP-800-52r2", "section": "4.5.2"}
+        {"std": "RFC-6797", "section": "2.3.1"}
     ]
     perturbed["consensus"]["part_a"]["CIPHER_CBC"]["severity"] = "Medium"
     perturbed["consensus"]["part_b_scenarios"]["S08"]["grade"] = INT_TO_GRADE[0]  # F instead of actual grade

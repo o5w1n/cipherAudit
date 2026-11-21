@@ -62,7 +62,7 @@ def test_rfc10024_groups() -> None:
 
 
 def test_rule_pack_complete() -> None:
-    assert rule_pack_version() == "1.0.0"
+    assert rule_pack_version() == "1.0.1"
     rules = catalog()
     assert len(rules) == 29
     for rule_id, entry in rules.items():

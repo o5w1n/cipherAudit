@@ -47,24 +47,25 @@ Thank you for serving on the independent TLS / security auditing review panel. T
 
 ---
 
-## 2. Standards Reference Sheet (12 Pinned Baseline Publications)
+## 2. Standards Reference Sheet (13 Pinned Baseline Publications)
 
 > **Note:** Each publication is pinned to a specific version and date. `NIST-SP-800-131Ar3-ipd` has status `draft` (`advisory` role); `NCSC-NL-TLS-2025` has role `comparison`. Use the exact **ID** and **Valid Sections** strings below when filling Part A and `response_template.json`.
 
 | Standard ID | Title | Version / Date | Status / Role | Valid Sections |
 |---|---|---|---|---|
-| `NIST-SP-800-52r2` | Guidelines for the Selection, Configuration, and Use of Transport Layer Security (TLS) Implementations | Rev. 2 (`2019-08`) | `final` / `primary` | `3.1`, `3.1.1`, `3.1.2`, `3.2`, `3.3.1`, `3.3.2`, `3.4.1.1`, `3.4.2.2`, `3.4.2.3`, `3.5`, `3.6`, `4.1`, `4.2`, `4.4`, `4.5.2`, `Appendix C` |
-| `NIST-SP-800-131Ar2` | Transitioning the Use of Cryptographic Algorithms and Key Lengths | Rev. 2 (`2019-03`) | `final` / `primary` | `2`, `3`, `6`, `9`, `Table 1`, `Table 2`, `Table 6`, `Table 8` |
+| `NIST-SP-800-52r2` | Guidelines for the Selection, Configuration, and Use of Transport Layer Security (TLS) Implementations | Rev. 2 (`2019-08`) | `final` / `primary` | `3.1`, `3.2`, `3.2.1`, `3.3.1`, `3.3.1.1`, `3.3.2`, `3.3.2.1`, `3.4`, `3.4.1.1`, `3.4.2.1`, `3.4.2.2`, `3.4.2.3`, `3.5`, `3.6`, `3.7`, `4.1`, `4.2`, `4.4`, `4.5`, `4.5.1`, `4.5.2`, `Appendix C` |
+| `NIST-SP-800-131Ar2` | Transitioning the Use of Cryptographic Algorithms and Key Lengths | Rev. 2 (`2019-03`) | `final` / `primary` | `1.2.1`, `2`, `3`, `5`, `6`, `9`, `Table 1`, `Table 2`, `Table 4`, `Table 6`, `Table 8` |
 | `NIST-SP-800-131Ar3-ipd` | Transitioning the Use of Cryptographic Algorithms and Key Lengths | Rev. 3 initial public draft (`2024-10`) | `draft` / `advisory` | `1`, `2`, `3`, `9` |
 | `NIST-SP-800-57p1r5` | Recommendation for Key Management: Part 1 - General | Rev. 5 (`2020-05`) | `final` / `primary` | `5.6.1`, `Table 2` |
 | `FIPS-203` | Module-Lattice-Based Key-Encapsulation Mechanism Standard | Final (`2024-08`) | `final` / `primary` | `1`, `6`, `Table 2` |
-| `RFC-8996` | Deprecating TLS 1.0 and TLS 1.1 | BCP 195 (`2021-03`) | `bcp` / `primary` | `Abstract, Section 1`, `Section 3`, `Section 4` |
-| `RFC-9325` | Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS) | BCP 195 (`2022-11`) | `bcp` / `primary` | `3.1.1`, `3.1.2`, `3.2`, `3.3`, `3.4`, `3.5`, `4.1`, `4.2`, `4.2.1`, `4.3`, `6.1`, `7.1`, `7.4` |
-| `RFC-9846` | The Transport Layer Security (TLS) Protocol Version 1.3 | Proposed Standard (`2026-07`) | `proposed-standard` / `primary` | `1.2`, `4.1.2`, `4.2.7`, `4.2.8`, `Appendix B.4` |
+| `RFC-8996` | Deprecating TLS 1.0 and TLS 1.1 | BCP 195 (`2021-03`) | `bcp` / `primary` | `Abstract, Section 1`, `Section 3`, `Section 4`, `Section 5` |
+| `RFC-9325` | Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS) | BCP 195 (`2022-11`) | `bcp` / `primary` | `3.1.1`, `3.1.2`, `3.1.3`, `3.2`, `3.3`, `3.4`, `3.5`, `4.1`, `4.2`, `4.2.1`, `4.3`, `4.5`, `7.1`, `7.4` |
+| `RFC-9846` | The Transport Layer Security (TLS) Protocol Version 1.3 | Proposed Standard (`2026-07`) | `proposed-standard` / `primary` | `1.2`, `1.3`, `4.2.2`, `4.3.7`, `4.3.8`, `4.5.1`, `Appendix B.4` |
 | `RFC-9954` | Hybrid Key Exchange in TLS 1.3 | Informational (`2026-07`) | `informational` / `secondary` | `1`, `3` |
 | `RFC-10024` | Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3 | Proposed Standard (`2026-08`) | `proposed-standard` / `primary` | `1`, `3`, `4` |
-| `MOZILLA-TLS-v6` | Mozilla Server Side TLS Guidelines | v6.0 (pinned historical baseline; moved to TLSRef May 2026) (`2025-05`) | `guidance` / `secondary` | `Intermediate configuration`, `Modern configuration`, `Recommended configurations` |
-| `NCSC-NL-TLS-2025` | ICT Security Guidelines for Transport Layer Security (TLS) | 2025-05 (`2025-05`) | `guidance` / `comparison` | `2.2`, `2.3`, `2.4`, `2.5` |
+| `RFC-6797` | HTTP Strict Transport Security (HSTS) | Proposed Standard (`2012-11`) | `proposed-standard` / `primary` | `2.3.1`, `6.1`, `6.1.1`, `11.2` |
+| `MOZILLA-TLS-v6` | Mozilla Server Side TLS Guidelines | v6.0 (pinned historical baseline; moved to TLSRef June 2026) (`2026-04`) | `guidance` / `secondary` | `Intermediate configuration`, `Modern configuration`, `Recommended configurations` |
+| `NCSC-NL-TLS-2025` | Security Guidelines for Transport Layer Security (TLS) | 2025-05 (`2025-05`) | `guidance` / `comparison` | `2.2`, `2.3`, `2.4`, `2.5` |
 
 ---
 
