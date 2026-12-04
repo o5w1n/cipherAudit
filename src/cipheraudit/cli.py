@@ -27,7 +27,7 @@ from cipheraudit.evidence.target_guard import (
 )
 from cipheraudit.models.findings import Authorization
 from cipheraudit.models.results import ScanResult
-from cipheraudit.orchestrator import build_report, run_config_scan, run_scan
+from cipheraudit.orchestrator import build_report, rule_inconclusive, run_config_scan, run_scan
 from cipheraudit.report.html.render import write_html
 from cipheraudit.report.json_out import write_json
 from cipheraudit.report.terminal import render
@@ -123,38 +123,6 @@ def _execute_scan(options: ScanOptions, pinned: PinnedTarget) -> ScanResult:
     except NoTLS as exc:
         err.print(f"No TLS service found: {exc}")
         raise typer.Exit(EXIT_UNREACHABLE) from None
-
-
-def _rule_inconclusive(rule_id: str, scan_result: ScanResult) -> str | None:
-    if rule_id.startswith("PROTO_"):
-        if scan_result.protocols is None or any(v is None for v in scan_result.protocols.supported.values()):
-            return "protocol scan did not complete cleanly"
-    elif rule_id.startswith(("CIPHER_", "DH_")):
-        if scan_result.ciphers is None:
-            return "cipher scan did not complete"
-        if any(not pc.complete for pc in scan_result.ciphers.per_protocol):
-            return "cipher enumeration was incomplete"
-    elif rule_id.startswith("CERT_"):
-        if scan_result.certificate is None or not scan_result.certificate.chains:
-            return "certificate information was not collected"
-    elif rule_id.startswith("HSTS_"):
-        cfg = scan_result.server_config
-        if cfg is None or cfg.http is None or cfg.http.error is not None:
-            return "HTTP headers check failed or was unavailable"
-    elif rule_id.startswith("CONFIG_"):
-        cfg = scan_result.server_config
-        if cfg is None:
-            return "server configuration checks did not complete"
-        if rule_id == "CONFIG_NO_SECURE_RENEGOTIATION" and cfg.secure_renegotiation is None:
-            return "session renegotiation check was inconclusive"
-        if rule_id == "CONFIG_NO_FALLBACK_SCSV" and cfg.fallback_scsv is None:
-            return "fallback SCSV check was inconclusive"
-    elif rule_id.startswith("VULN_"):
-        vuln_id = rule_id.removeprefix("VULN_").lower()
-        match = next((v for v in scan_result.vulns if v.id == vuln_id), None)
-        if match is None or match.status == "inconclusive":
-            return f"vulnerability check {vuln_id} was inconclusive"
-    return None
 
 
 @app.command()
@@ -272,7 +240,7 @@ def verify(
         write_json(report, json_path)
 
     active_ids = {f.id for f in report.findings}
-    inconclusive_reason = _rule_inconclusive(normalized, scan_result)
+    inconclusive_reason = rule_inconclusive(normalized, scan_result)
     other_findings = [f for f in report.findings if f.id != normalized]
 
     if normalized in active_ids:
@@ -295,6 +263,45 @@ def verify(
         console.print("  No other active findings or regressions detected.")
 
     raise typer.Exit(exit_code)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Bind address (defaults to loopback 127.0.0.1).")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port for the local web UI.")] = 8765,
+    open_browser: Annotated[
+        bool,
+        typer.Option("--open/--no-open", help="Open the local web UI in the default browser."),
+    ] = True,
+) -> None:
+    """Launch the interactive CipherAudit local web UI."""
+    import webbrowser
+
+    from cipheraudit.web.server import create_server
+
+    if host not in ("127.0.0.1", "::1", "localhost"):
+        err.print(
+            f"  [bold yellow]Warning:[/bold yellow] binding to non-loopback address {host}; "
+            "ensure network access is trusted."
+        )
+    try:
+        server = create_server(host=host, port=port)
+    except OSError as exc:
+        err.print(f"Cannot bind web server to {host}:{port}: {exc}")
+        raise typer.Exit(EXIT_ERROR) from None
+
+    display_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+    url = f"http://{display_host}:{server.server_port}"
+    console.print(f"\n  [bold]CipherAudit Web UI[/bold] running at [link={url}]{url}[/link]")
+    console.print("  Press Ctrl+C to stop.\n")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        console.print("\n  Shutting down web server.")
+    finally:
+        server.server_close()
 
 
 @app.command()

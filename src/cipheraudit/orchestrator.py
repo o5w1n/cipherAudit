@@ -19,6 +19,55 @@ from cipheraudit.remediation.diff import suggest_config_diff
 from cipheraudit.report.security import compute_content_sha256, redact_report
 
 
+def rule_inconclusive(rule_id: str, scan_result: ScanResult) -> str | None:
+    """Return a human-readable reason if evidence for rule_id was incomplete, else None."""
+    if rule_id.startswith("PROTO_"):
+        if scan_result.protocols is None or any(v is None for v in scan_result.protocols.supported.values()):
+            return "protocol scan did not complete cleanly"
+    elif rule_id.startswith(("CIPHER_", "DH_")):
+        if scan_result.ciphers is None:
+            return "cipher scan did not complete"
+        if any(not pc.complete for pc in scan_result.ciphers.per_protocol):
+            return "cipher enumeration was incomplete"
+    elif rule_id.startswith("CERT_"):
+        if scan_result.certificate is None or not scan_result.certificate.chains:
+            return "certificate information was not collected"
+    elif rule_id.startswith("HSTS_"):
+        cfg = scan_result.server_config
+        if cfg is None or cfg.http is None or cfg.http.error is not None:
+            return "HTTP headers check failed or was unavailable"
+    elif rule_id.startswith("CONFIG_"):
+        cfg = scan_result.server_config
+        if cfg is None:
+            return "server configuration checks did not complete"
+        if rule_id == "CONFIG_NO_SECURE_RENEGOTIATION" and cfg.secure_renegotiation is None:
+            return "session renegotiation check was inconclusive"
+        if rule_id == "CONFIG_NO_FALLBACK_SCSV" and cfg.fallback_scsv is None:
+            return "fallback SCSV check was inconclusive"
+    elif rule_id.startswith("VULN_"):
+        vuln_id = rule_id.removeprefix("VULN_").lower()
+        match = next((v for v in scan_result.vulns if v.id == vuln_id), None)
+        if match is None or match.status == "inconclusive":
+            return f"vulnerability check {vuln_id} was inconclusive"
+    return None
+
+
+def verify_finding_status(
+    rule_id: str,
+    scan_result: ScanResult,
+    report: Report,
+) -> tuple[Literal["RESOLVED", "STILL_PRESENT", "INCONCLUSIVE"], str | None]:
+    """Determine whether normalized rule_id is resolved, still present, or inconclusive."""
+    active_ids = {f.id for f in report.findings}
+    if rule_id in active_ids:
+        finding = next(f for f in report.findings if f.id == rule_id)
+        return "STILL_PRESENT", finding.technical
+    reason = rule_inconclusive(rule_id, scan_result)
+    if reason is not None:
+        return "INCONCLUSIVE", reason
+    return "RESOLVED", None
+
+
 def run_scan(options: ScanOptions, target: PinnedTarget) -> ScanResult:
     limiter = RateLimiter(options.rate)
     scan = sslyze_adapter.scan(target, options.server_name, options.timeout, limiter, options.ca_bundle)

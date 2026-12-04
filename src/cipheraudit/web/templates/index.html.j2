@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CipherAudit — Standards-Mapped TLS Configuration Auditor</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+          <path d="M14 2.5L24 6.5V13.6C24 19.6 19.7 24.4 14 26C8.3 24.4 4 19.6 4 13.6V6.5L14 2.5Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+          <circle cx="14" cy="12" r="2.6" stroke="currentColor" stroke-width="1.9"/>
+          <path d="M14 14.6V19.5M14 17.5H16.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">CipherAudit <span class="version-pill">v{{ tool_version }}</span></div>
+        <div class="brand-subtitle">Standards-Mapped Assessment, Prioritisation &amp; Verified Remediation of TLS Configurations</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="meta-pills">
+        <span class="meta-pill">Rule Pack {{ rule_pack_version }}</span>
+        <span class="meta-pill">{{ rule_count }} Rules</span>
+        <span class="meta-pill">{{ standards_count }} Standards</span>
+      </div>
+      <button type="button" id="projector-toggle" class="btn btn-ghost" aria-pressed="false" title="Increase font scale and contrast for projectors">
+        Projector Mode
+      </button>
+      <button type="button" id="theme-toggle" class="btn btn-ghost" aria-pressed="false" title="Switch Light / Dark theme">
+        Dark Theme
+      </button>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="CipherAudit modes">
+    <div class="tabbar-inner">
+      <button type="button" class="tab-btn active" data-tab="config">1. Config Audit &amp; Live Fix</button>
+      <button type="button" class="tab-btn" data-tab="live">2. Live Server Scan</button>
+      <button type="button" class="tab-btn" data-tab="verify">3. Verify Remediation</button>
+      <button type="button" class="tab-btn" data-tab="rules">4. Standards &amp; Rules ({{ rule_count }})</button>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- TAB 1: CONFIG AUDIT -->
+  <section id="tab-config" class="tab-panel active">
+    <div class="panel-card">
+      <div class="section-head">
+        <div>
+          <h2>Offline Configuration Audit &amp; Verified Remediation</h2>
+          <p class="muted">Select a benchmark scenario or upload an nginx / Apache TLS configuration file. Facts are parsed safely in memory without executing commands or touching files on disk (Safeguard T3).</p>
+        </div>
+      </div>
+
+      <div class="preset-block">
+        <div class="preset-label">Presentation Scenarios</div>
+        <div id="preset-strip" class="preset-strip" role="list"></div>
+        <p id="preset-summary" class="preset-summary muted"></p>
+      </div>
+
+      <div class="editor-toolbar">
+        <div class="toolbar-left">
+          <label class="field-inline">
+            <span>Server</span>
+            <select id="cfg-server">
+              <option value="auto">Auto-detect</option>
+              <option value="nginx">nginx</option>
+              <option value="apache">Apache httpd</option>
+            </select>
+          </label>
+          <span class="file-badge" id="cfg-filename-badge">s20-nginx.conf</span>
+          <span class="muted small-text" id="cfg-line-count"></span>
+        </div>
+        <div class="toolbar-right">
+          <label class="btn btn-secondary file-upload-btn">
+            Upload .conf
+            <input type="file" id="cfg-file-input" accept=".conf,.cfg,.txt,.nginx,.apache" hidden>
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="cfg-redact">
+            <span>Redact host/IP</span>
+          </label>
+          <button type="button" id="cfg-run-btn" class="btn btn-primary">Run Config Audit</button>
+        </div>
+      </div>
+
+      <textarea id="cfg-editor" class="code-editor" spellcheck="false" rows="15" aria-label="TLS server configuration text"></textarea>
+    </div>
+
+    <div id="cfg-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="cfg-comparison-banner" class="comparison-banner hidden"></div>
+    <div id="cfg-results" class="results-mount"></div>
+  </section>
+
+  <!-- TAB 2: LIVE SERVER SCAN -->
+  <section id="tab-live" class="tab-panel">
+    <div class="panel-card">
+      <div class="section-head">
+        <div>
+          <h2>Live TLS Server Scan</h2>
+          <p class="muted">Inspects one resolved host via SSLyze, dual-handshake cipher-order probing, and RFC 10024 post-quantum key exchange probing. Lists and CIDR ranges are refused; the first DNS IP is pinned (Safeguard T2).</p>
+        </div>
+      </div>
+
+      <form id="live-form" class="scan-form">
+        <div class="form-row">
+          <label class="field">
+            <span>Target host or host:port</span>
+            <input type="text" id="live-target" placeholder="e.g. example.com or badssl.com:443" required>
+          </label>
+          <div class="field-action">
+            <button type="submit" id="live-run-btn" class="btn btn-primary" disabled>Run Live Scan</button>
+          </div>
+        </div>
+
+        <div class="auth-gate">
+          <label class="auth-check">
+            <input type="checkbox" id="live-authorized">
+            <span><strong>Authorization Gate (T1):</strong> I own this target system or have written permission to audit its TLS configuration.</span>
+          </label>
+        </div>
+
+        <details class="advanced-box">
+          <summary>Advanced scan options (rate limit, SNI, private network override, redaction)</summary>
+          <div class="advanced-grid">
+            <label class="field">
+              <span>SNI override (optional)</span>
+              <input type="text" id="live-sni" placeholder="hostname.example">
+            </label>
+            <label class="field">
+              <span>Timeout (seconds)</span>
+              <input type="number" id="live-timeout" value="5" min="1" max="30" step="0.5">
+            </label>
+            <label class="field">
+              <span>Rate limit (conn/s)</span>
+              <input type="number" id="live-rate" value="4" min="0.5" max="10" step="0.5">
+            </label>
+            <div class="advanced-checks">
+              <label class="check-inline">
+                <input type="checkbox" id="live-allow-private">
+                <span>Allow private / loopback IP</span>
+              </label>
+              <label class="check-inline">
+                <input type="checkbox" id="live-redact">
+                <span>Redact host &amp; IP in report</span>
+              </label>
+            </div>
+          </div>
+        </details>
+      </form>
+    </div>
+
+    <div id="live-loading" class="loading-card hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <strong>Running live TLS assessment...</strong>
+        <div class="muted">Resolving target, probing protocols, cipher preference, X.509 chain, and RFC 10024 ML-KEM groups.</div>
+      </div>
+    </div>
+    <div id="live-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="live-results" class="results-mount"></div>
+  </section>
+
+  <!-- TAB 3: VERIFY FIX -->
+  <section id="tab-verify" class="tab-panel">
+    <div class="panel-card">
+      <div class="section-head">
+        <div>
+          <h2>Targeted Finding Verification (<code>cipheraudit verify</code>)</h2>
+          <p class="muted">Re-scans a live host after configuration changes to confirm whether a specific rule is <strong>RESOLVED</strong>, <strong>STILL PRESENT</strong>, or <strong>INCONCLUSIVE</strong> without introducing regressions.</p>
+        </div>
+      </div>
+
+      <form id="verify-form" class="scan-form">
+        <div class="verify-grid">
+          <label class="field">
+            <span>Rule ID to verify</span>
+            <select id="verify-rule"></select>
+          </label>
+          <label class="field">
+            <span>Target host or host:port</span>
+            <input type="text" id="verify-target" placeholder="e.g. example.com" required>
+          </label>
+          <div class="field-action">
+            <button type="submit" id="verify-run-btn" class="btn btn-primary" disabled>Verify Fix</button>
+          </div>
+        </div>
+
+        <div class="auth-gate">
+          <label class="auth-check">
+            <input type="checkbox" id="verify-authorized">
+            <span><strong>Authorization Gate (T1):</strong> I own this target system or have written permission to re-scan it.</span>
+          </label>
+          <label class="check-inline" style="margin-top:8px;">
+            <input type="checkbox" id="verify-allow-private">
+            <span>Allow private / loopback IP</span>
+          </label>
+        </div>
+      </form>
+    </div>
+
+    <div id="verify-loading" class="loading-card hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <strong>Verifying remediation on target...</strong>
+        <div class="muted">Re-scanning host and checking for regressions across all {{ rule_count }} rules.</div>
+      </div>
+    </div>
+    <div id="verify-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="verify-results" class="results-mount"></div>
+  </section>
+
+  <!-- TAB 4: STANDARDS & RULES -->
+  <section id="tab-rules" class="tab-panel">
+    <div class="panel-card">
+      <div class="section-head">
+        <div>
+          <h2>Standards-Mapped Rule Pack ({{ rule_pack_version }})</h2>
+          <p class="muted">Every judgment in CipherAudit traces to an explicit rule in <code>rules.yaml</code> and a pinned section in <code>standards.yaml</code>. Scoring uses S/E/I/X factors and is kept distinct from organisational risk.</p>
+        </div>
+      </div>
+
+      <div class="rules-controls">
+        <input type="search" id="rules-search" class="search-input" placeholder="Search rules by ID, title, standard (e.g. NIST, RFC 8996), or keyword...">
+        <div id="rules-sev-filters" class="filter-pills">
+          <button type="button" class="filter-pill active" data-sev="all">All</button>
+          <button type="button" class="filter-pill" data-sev="critical">Critical</button>
+          <button type="button" class="filter-pill" data-sev="high">High</button>
+          <button type="button" class="filter-pill" data-sev="medium">Medium</button>
+          <button type="button" class="filter-pill" data-sev="low">Low</button>
+          <button type="button" class="filter-pill" data-sev="info">Info</button>
+        </div>
+      </div>
+
+      <div id="rules-list" class="rules-list"></div>
+    </div>
+
+    <div class="panel-card" style="margin-top:20px;">
+      <h2>Pinned Standards Baseline ({{ standards_count }} Publications)</h2>
+      <div id="standards-table-wrap" class="table-wrap"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>CipherAudit v{{ tool_version }} · Rule Pack {{ rule_pack_version }} · {{ disclaimer }}</span>
+    <span class="muted">Academic City University · BSc Computer Science Final Year Project (2026)</span>
+  </div>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
