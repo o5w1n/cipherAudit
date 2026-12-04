@@ -1,0 +1,46 @@
+# Pre-registered ground truth (thesis 3.5.1, Table 3.7). Commit before the first evaluation scan and have a
+# second team member review it against the configuration; change only with a recorded reason.
+# Scans use --ca-bundle /pki/ca.pem. Every rule id not in expected_findings is in must_not_find.
+id: S16
+scenario: S16
+title: X25519MLKEM768 enabled
+server: nginx
+openssl: "3.5 (nginx:1.28.3-alpine)"
+endpoint: {host: s16, port: 443}
+configuration: "TLS 1.2 + 1.3, ECDHE AEAD, HSTS; groups X25519MLKEM768:X25519:prime256v1:secp384r1"
+expected_findings: []
+must_not_find:
+  - PROTO_SSL2_ENABLED
+  - PROTO_SSL3_ENABLED
+  - PROTO_LEGACY_TLS
+  - PROTO_TLS13_MISSING
+  - CIPHER_NULL
+  - CIPHER_ANON
+  - CIPHER_EXPORT
+  - CIPHER_RC4
+  - CIPHER_64BIT_BLOCK
+  - CIPHER_CBC
+  - CIPHER_NO_FORWARD_SECRECY
+  - CIPHER_NO_SERVER_ORDER
+  - DH_WEAK
+  - CERT_EXPIRED
+  - CERT_NOT_YET_VALID
+  - CERT_UNTRUSTED
+  - CERT_INCOMPLETE_CHAIN
+  - CERT_HOSTNAME_MISMATCH
+  - CERT_EXPIRING_SOON
+  - CERT_WEAK_KEY
+  - CERT_WEAK_SIGNATURE
+  - CONFIG_NO_SECURE_RENEGOTIATION
+  - CONFIG_NO_FALLBACK_SCSV
+  - HSTS_MISSING
+  - HSTS_SHORT
+  - VULN_HEARTBLEED
+  - VULN_CCS_INJECTION
+  - VULN_CRIME
+  - VULN_ROBOT
+pq_ready: true
+pq_groups:
+  X25519MLKEM768: supported
+  SecP256r1MLKEM768: not_supported
+  SecP384r1MLKEM1024: not_supported

@@ -1,100 +1,122 @@
-"""Runs the cores in order and builds the ScanResult (facts), then the Report (judgments)."""
+"""Collects evidence into a ScanResult (facts), then evaluates it into a Report (judgments)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
 
 from cipheraudit import __version__
 from cipheraudit.config import ScanOptions
-from cipheraudit.core.certificate import retrieve_certificates
-from cipheraudit.core.ciphers import enumerate_ciphers
-from cipheraudit.core.protocols import probe_protocols
-from cipheraudit.core.server_config import probe_server_config
-from cipheraudit.core.vulns import run_vulns
-from cipheraudit.evaluation.rules import evaluate, pq_status
-from cipheraudit.evaluation.scoring import score
+from cipheraudit.evaluation.rules import evaluate, pq_readiness, rule_pack_version
+from cipheraudit.evaluation.scoring import DISCLAIMER, evidence_complete, score
+from cipheraudit.evidence import config_parser, pq_probe, sslyze_adapter
+from cipheraudit.evidence.ratelimit import RateLimiter
+from cipheraudit.evidence.target_guard import PinnedTarget
 from cipheraudit.models.findings import Authorization, Report
-from cipheraudit.models.results import ScanResult, ScanTarget
-from cipheraudit.net.connection import ConnectError, Connector, resolve
-from cipheraudit.net.ratelimit import RateLimiter
-
-Progress = Callable[[str], None]
-STEPS = ["Protocols", "Cipher suites", "Certificate", "Vulnerabilities", "Evaluating"]
+from cipheraudit.models.results import ProtocolVersion, ScanResult
+from cipheraudit.remediation.diff import suggest_config_diff
+from cipheraudit.report.security import compute_content_sha256, redact_report
 
 
-class TargetUnreachable(Exception):
-    pass
+def rule_inconclusive(rule_id: str, scan_result: ScanResult) -> str | None:
+    """Return a human-readable reason if evidence for rule_id was incomplete, else None."""
+    if rule_id.startswith("PROTO_"):
+        if scan_result.protocols is None or any(v is None for v in scan_result.protocols.supported.values()):
+            return "protocol scan did not complete cleanly"
+    elif rule_id.startswith(("CIPHER_", "DH_")):
+        if scan_result.ciphers is None:
+            return "cipher scan did not complete"
+        if any(not pc.complete for pc in scan_result.ciphers.per_protocol):
+            return "cipher enumeration was incomplete"
+    elif rule_id.startswith("CERT_"):
+        if scan_result.certificate is None or not scan_result.certificate.chains:
+            return "certificate information was not collected"
+    elif rule_id.startswith("HSTS_"):
+        cfg = scan_result.server_config
+        if cfg is None or cfg.http is None or cfg.http.error is not None:
+            return "HTTP headers check failed or was unavailable"
+    elif rule_id.startswith("CONFIG_"):
+        cfg = scan_result.server_config
+        if cfg is None:
+            return "server configuration checks did not complete"
+        if rule_id == "CONFIG_NO_SECURE_RENEGOTIATION" and cfg.secure_renegotiation is None:
+            return "session renegotiation check was inconclusive"
+        if rule_id == "CONFIG_NO_FALLBACK_SCSV" and cfg.fallback_scsv is None:
+            return "fallback SCSV check was inconclusive"
+    elif rule_id.startswith("VULN_"):
+        vuln_id = rule_id.removeprefix("VULN_").lower()
+        match = next((v for v in scan_result.vulns if v.id == vuln_id), None)
+        if match is None or match.status == "inconclusive":
+            return f"vulnerability check {vuln_id} was inconclusive"
+    return None
 
 
-class NoTLS(Exception):
-    pass
+def verify_finding_status(
+    rule_id: str,
+    scan_result: ScanResult,
+    report: Report,
+) -> tuple[Literal["RESOLVED", "STILL_PRESENT", "INCONCLUSIVE"], str | None]:
+    """Determine whether normalized rule_id is resolved, still present, or inconclusive."""
+    active_ids = {f.id for f in report.findings}
+    if rule_id in active_ids:
+        finding = next(f for f in report.findings if f.id == rule_id)
+        return "STILL_PRESENT", finding.technical
+    reason = rule_inconclusive(rule_id, scan_result)
+    if reason is not None:
+        return "INCONCLUSIVE", reason
+    return "RESOLVED", None
 
 
-def run_scan(options: ScanOptions, progress: Progress = lambda _step: None) -> ScanResult:
-    try:
-        endpoint = resolve(options.host, options.port)
-    except ConnectError as exc:
-        raise TargetUnreachable(str(exc)) from exc
+def run_scan(options: ScanOptions, target: PinnedTarget) -> ScanResult:
     limiter = RateLimiter(options.rate)
-    conn = Connector(endpoint, limiter, options.timeout, options.timeout)
-    try:
-        conn().close()  # PR-5: fail early and clearly if the port is not reachable
-    except ConnectError as exc:
-        raise TargetUnreachable(str(exc)) from exc
-
-    sni = options.server_name
-    scan = ScanResult(
-        target=ScanTarget(host=options.host, port=options.port, ip=endpoint.ip, sni=sni),
-        started_at=datetime.now(UTC), finished_at=datetime.now(UTC),
-    )
-
-    progress(STEPS[0])
-    scan.protocols = probe_protocols(conn, sni)
-    offered = scan.protocols.offered()
-    if not offered:
-        if any(v is None for v in scan.protocols.supported.values()):
-            detail = "; ".join(scan.protocols.notes) or "handshakes were inconclusive"
-            raise NoTLS(f"{options.host}:{options.port}: no version confirmed and some probes timed out ({detail}). "
-                        "The server may be busy; retry, or raise --timeout.")
-        raise NoTLS(f"{options.host}:{options.port} did not complete a TLS or SSL handshake on any version")
-
-    if options.run_ciphers or options.run_vulns:
-        progress(STEPS[1])
-        scan.ciphers = _guard(scan, "ciphers", lambda: enumerate_ciphers(conn, sni, offered))
-
-    if options.run_cert:
-        progress(STEPS[2])
-        scan.certificate = _guard(scan, "certificate", lambda: retrieve_certificates(
-            conn, sni or options.host, sni, offered, options.extra_ca))
-        scan.server_config = _guard(scan, "server_config", lambda: probe_server_config(
-            conn, options.host, options.port, sni, offered, options.timeout, limiter.acquire))
-
-    if options.run_vulns:
-        progress(STEPS[3])
-        protocols = scan.protocols
-        vulns = _guard(scan, "vulns", lambda: run_vulns(conn, sni, protocols, scan.ciphers, options.active_vulns))
-        scan.vulns = vulns or []
-
+    scan = sslyze_adapter.scan(target, options.server_name, options.timeout, limiter, options.ca_bundle)
+    if scan.protocols is not None and scan.protocols.supported.get(ProtocolVersion.TLS13) is not False:
+        scan.pq_groups = pq_probe.probe_groups(target, options.server_name, options.timeout, limiter)
     scan.finished_at = datetime.now(UTC)
     return scan
 
 
-def _guard[T](scan: ScanResult, core: str, fn: Callable[[], T]) -> T | None:
-    """Each core records its own failure; one failing core never aborts the others (TRD §8)."""
-    try:
-        return fn()
-    except Exception as exc:  # noqa: BLE001 - recorded in the report, never swallowed silently
-        scan.errors.append(f"{core}: {type(exc).__name__}: {exc}")
-        return None
+def run_config_scan(
+    config_path: Path,
+    server: Literal["nginx", "apache"] | None = None,
+) -> tuple[ScanResult, str, Literal["nginx", "apache"]]:
+    return config_parser.parse_config_file(config_path, server=server)
 
 
-def build_report(scan: ScanResult, authorization: Authorization) -> Report:
+def build_report(
+    scan: ScanResult,
+    authorization: Authorization,
+    *,
+    redact: bool = False,
+    config_text: str | None = None,
+    server_type: Literal["nginx", "apache"] | None = None,
+    config_name: str = "config",
+) -> Report:
     findings = evaluate(scan)
-    breakdown = score(findings)
-    pq_ready, pq_explanation = pq_status(scan)
-    return Report(
-        tool_version=__version__, authorization=authorization, scan=scan, findings=findings,
-        score=breakdown.score, grade=breakdown.grade, scoring=breakdown,
-        pq_ready=pq_ready, pq_explanation=pq_explanation,
+    complete = evidence_complete(scan)
+    breakdown = score(findings, complete=complete)
+    readiness = pq_readiness(scan)
+    diff: str | None = None
+    if config_text is not None and server_type is not None and findings:
+        diff = suggest_config_diff(config_text, server_type, findings, filename=config_name) or None
+    report = Report(
+        tool_version=__version__,
+        engine_version=scan.engine.version,
+        rule_pack_version=rule_pack_version(),
+        disclaimer=DISCLAIMER,
+        authorization=authorization,
+        scan=scan,
+        findings=findings,
+        score=breakdown.score,
+        grade=breakdown.grade,
+        scoring=breakdown,
+        pq_readiness=readiness,
+        pq_ready=readiness.ready,
+        pq_explanation=readiness.summary,
+        suggested_diff=diff,
     )
+    report = report.model_copy(update={"content_sha256": compute_content_sha256(report)})
+    if redact:
+        report = redact_report(report)
+    return report

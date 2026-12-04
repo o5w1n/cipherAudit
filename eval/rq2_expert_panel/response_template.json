@@ -1,0 +1,1023 @@
+{
+  "metadata": {
+    "study": "CipherAudit RQ2 Expert Panel Validation (Thesis Section 3.5.2)",
+    "rule_pack_version": "1.0.0",
+    "scored_scenarios": [
+      "S03",
+      "S04",
+      "S05",
+      "S06",
+      "S07",
+      "S08",
+      "S09",
+      "S10",
+      "S11",
+      "S12",
+      "S13",
+      "S14",
+      "S15a",
+      "S15b",
+      "S17",
+      "S18",
+      "S19",
+      "S20"
+    ],
+    "excluded_scenarios": [
+      "S01",
+      "S02",
+      "S16"
+    ],
+    "multi_finding_scenarios": [
+      "S03",
+      "S04",
+      "S05",
+      "S06",
+      "S08",
+      "S18",
+      "S19",
+      "S20"
+    ],
+    "panel": [
+      {
+        "id": "expert_1",
+        "role": "",
+        "years_experience": null
+      },
+      {
+        "id": "expert_2",
+        "role": "",
+        "years_experience": null
+      },
+      {
+        "id": "expert_3",
+        "role": "",
+        "years_experience": null
+      }
+    ],
+    "completed_at": "",
+    "notes": ""
+  },
+  "experts": {
+    "expert_1": {
+      "part_a": {
+        "CERT_EXPIRED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_EXPIRING_SOON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_HOSTNAME_MISMATCH": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_INCOMPLETE_CHAIN": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_NOT_YET_VALID": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_UNTRUSTED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_KEY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_SIGNATURE": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_64BIT_BLOCK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_ANON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_CBC": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_EXPORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_FORWARD_SECRECY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_SERVER_ORDER": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NULL": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_RC4": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_FALLBACK_SCSV": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_SECURE_RENEGOTIATION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "DH_WEAK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_SHORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_LEGACY_TLS": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL2_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL3_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_TLS13_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CCS_INJECTION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CRIME": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_HEARTBLEED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_ROBOT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        }
+      },
+      "part_b_scenarios": {
+        "S03": {
+          "grade": "",
+          "rank": null
+        },
+        "S04": {
+          "grade": "",
+          "rank": null
+        },
+        "S05": {
+          "grade": "",
+          "rank": null
+        },
+        "S06": {
+          "grade": "",
+          "rank": null
+        },
+        "S07": {
+          "grade": "",
+          "rank": null
+        },
+        "S08": {
+          "grade": "",
+          "rank": null
+        },
+        "S09": {
+          "grade": "",
+          "rank": null
+        },
+        "S10": {
+          "grade": "",
+          "rank": null
+        },
+        "S11": {
+          "grade": "",
+          "rank": null
+        },
+        "S12": {
+          "grade": "",
+          "rank": null
+        },
+        "S13": {
+          "grade": "",
+          "rank": null
+        },
+        "S14": {
+          "grade": "",
+          "rank": null
+        },
+        "S15a": {
+          "grade": "",
+          "rank": null
+        },
+        "S15b": {
+          "grade": "",
+          "rank": null
+        },
+        "S17": {
+          "grade": "",
+          "rank": null
+        },
+        "S18": {
+          "grade": "",
+          "rank": null
+        },
+        "S19": {
+          "grade": "",
+          "rank": null
+        },
+        "S20": {
+          "grade": "",
+          "rank": null
+        }
+      },
+      "part_b_priority": {
+        "S03": [],
+        "S04": [],
+        "S05": [],
+        "S06": [],
+        "S08": [],
+        "S18": [],
+        "S19": [],
+        "S20": []
+      }
+    },
+    "expert_2": {
+      "part_a": {
+        "CERT_EXPIRED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_EXPIRING_SOON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_HOSTNAME_MISMATCH": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_INCOMPLETE_CHAIN": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_NOT_YET_VALID": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_UNTRUSTED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_KEY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_SIGNATURE": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_64BIT_BLOCK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_ANON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_CBC": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_EXPORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_FORWARD_SECRECY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_SERVER_ORDER": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NULL": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_RC4": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_FALLBACK_SCSV": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_SECURE_RENEGOTIATION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "DH_WEAK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_SHORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_LEGACY_TLS": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL2_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL3_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_TLS13_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CCS_INJECTION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CRIME": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_HEARTBLEED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_ROBOT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        }
+      },
+      "part_b_scenarios": {
+        "S03": {
+          "grade": "",
+          "rank": null
+        },
+        "S04": {
+          "grade": "",
+          "rank": null
+        },
+        "S05": {
+          "grade": "",
+          "rank": null
+        },
+        "S06": {
+          "grade": "",
+          "rank": null
+        },
+        "S07": {
+          "grade": "",
+          "rank": null
+        },
+        "S08": {
+          "grade": "",
+          "rank": null
+        },
+        "S09": {
+          "grade": "",
+          "rank": null
+        },
+        "S10": {
+          "grade": "",
+          "rank": null
+        },
+        "S11": {
+          "grade": "",
+          "rank": null
+        },
+        "S12": {
+          "grade": "",
+          "rank": null
+        },
+        "S13": {
+          "grade": "",
+          "rank": null
+        },
+        "S14": {
+          "grade": "",
+          "rank": null
+        },
+        "S15a": {
+          "grade": "",
+          "rank": null
+        },
+        "S15b": {
+          "grade": "",
+          "rank": null
+        },
+        "S17": {
+          "grade": "",
+          "rank": null
+        },
+        "S18": {
+          "grade": "",
+          "rank": null
+        },
+        "S19": {
+          "grade": "",
+          "rank": null
+        },
+        "S20": {
+          "grade": "",
+          "rank": null
+        }
+      },
+      "part_b_priority": {
+        "S03": [],
+        "S04": [],
+        "S05": [],
+        "S06": [],
+        "S08": [],
+        "S18": [],
+        "S19": [],
+        "S20": []
+      }
+    },
+    "expert_3": {
+      "part_a": {
+        "CERT_EXPIRED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_EXPIRING_SOON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_HOSTNAME_MISMATCH": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_INCOMPLETE_CHAIN": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_NOT_YET_VALID": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_UNTRUSTED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_KEY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CERT_WEAK_SIGNATURE": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_64BIT_BLOCK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_ANON": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_CBC": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_EXPORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_FORWARD_SECRECY": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NO_SERVER_ORDER": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_NULL": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CIPHER_RC4": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_FALLBACK_SCSV": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "CONFIG_NO_SECURE_RENEGOTIATION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "DH_WEAK": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "HSTS_SHORT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_LEGACY_TLS": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL2_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_SSL3_ENABLED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "PROTO_TLS13_MISSING": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CCS_INJECTION": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_CRIME": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_HEARTBLEED": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        },
+        "VULN_ROBOT": {
+          "std": "",
+          "section": "",
+          "severity": ""
+        }
+      },
+      "part_b_scenarios": {
+        "S03": {
+          "grade": "",
+          "rank": null
+        },
+        "S04": {
+          "grade": "",
+          "rank": null
+        },
+        "S05": {
+          "grade": "",
+          "rank": null
+        },
+        "S06": {
+          "grade": "",
+          "rank": null
+        },
+        "S07": {
+          "grade": "",
+          "rank": null
+        },
+        "S08": {
+          "grade": "",
+          "rank": null
+        },
+        "S09": {
+          "grade": "",
+          "rank": null
+        },
+        "S10": {
+          "grade": "",
+          "rank": null
+        },
+        "S11": {
+          "grade": "",
+          "rank": null
+        },
+        "S12": {
+          "grade": "",
+          "rank": null
+        },
+        "S13": {
+          "grade": "",
+          "rank": null
+        },
+        "S14": {
+          "grade": "",
+          "rank": null
+        },
+        "S15a": {
+          "grade": "",
+          "rank": null
+        },
+        "S15b": {
+          "grade": "",
+          "rank": null
+        },
+        "S17": {
+          "grade": "",
+          "rank": null
+        },
+        "S18": {
+          "grade": "",
+          "rank": null
+        },
+        "S19": {
+          "grade": "",
+          "rank": null
+        },
+        "S20": {
+          "grade": "",
+          "rank": null
+        }
+      },
+      "part_b_priority": {
+        "S03": [],
+        "S04": [],
+        "S05": [],
+        "S06": [],
+        "S08": [],
+        "S18": [],
+        "S19": [],
+        "S20": []
+      }
+    }
+  },
+  "consensus": {
+    "part_a": {
+      "CERT_EXPIRED": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_EXPIRING_SOON": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_HOSTNAME_MISMATCH": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_INCOMPLETE_CHAIN": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_NOT_YET_VALID": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_UNTRUSTED": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_WEAK_KEY": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CERT_WEAK_SIGNATURE": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_64BIT_BLOCK": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_ANON": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_CBC": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_EXPORT": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_NO_FORWARD_SECRECY": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_NO_SERVER_ORDER": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_NULL": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CIPHER_RC4": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CONFIG_NO_FALLBACK_SCSV": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "CONFIG_NO_SECURE_RENEGOTIATION": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "DH_WEAK": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "HSTS_MISSING": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "HSTS_SHORT": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "PROTO_LEGACY_TLS": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "PROTO_SSL2_ENABLED": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "PROTO_SSL3_ENABLED": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "PROTO_TLS13_MISSING": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "VULN_CCS_INJECTION": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "VULN_CRIME": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "VULN_HEARTBLEED": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      },
+      "VULN_ROBOT": {
+        "std": "",
+        "section": "",
+        "severity": "",
+        "defensible_alternatives": []
+      }
+    },
+    "part_b_scenarios": {
+      "S03": {
+        "grade": "",
+        "rank": null
+      },
+      "S04": {
+        "grade": "",
+        "rank": null
+      },
+      "S05": {
+        "grade": "",
+        "rank": null
+      },
+      "S06": {
+        "grade": "",
+        "rank": null
+      },
+      "S07": {
+        "grade": "",
+        "rank": null
+      },
+      "S08": {
+        "grade": "",
+        "rank": null
+      },
+      "S09": {
+        "grade": "",
+        "rank": null
+      },
+      "S10": {
+        "grade": "",
+        "rank": null
+      },
+      "S11": {
+        "grade": "",
+        "rank": null
+      },
+      "S12": {
+        "grade": "",
+        "rank": null
+      },
+      "S13": {
+        "grade": "",
+        "rank": null
+      },
+      "S14": {
+        "grade": "",
+        "rank": null
+      },
+      "S15a": {
+        "grade": "",
+        "rank": null
+      },
+      "S15b": {
+        "grade": "",
+        "rank": null
+      },
+      "S17": {
+        "grade": "",
+        "rank": null
+      },
+      "S18": {
+        "grade": "",
+        "rank": null
+      },
+      "S19": {
+        "grade": "",
+        "rank": null
+      },
+      "S20": {
+        "grade": "",
+        "rank": null
+      }
+    },
+    "part_b_priority": {
+      "S03": [],
+      "S04": [],
+      "S05": [],
+      "S06": [],
+      "S08": [],
+      "S18": [],
+      "S19": [],
+      "S20": []
+    }
+  }
+}

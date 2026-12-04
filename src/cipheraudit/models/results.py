@@ -3,18 +3,31 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from cipheraudit.wire.constants import ProtocolVersion
+
+class ProtocolVersion(StrEnum):
+    SSL2 = "SSLv2"
+    SSL3 = "SSLv3"
+    TLS10 = "TLS1.0"
+    TLS11 = "TLS1.1"
+    TLS12 = "TLS1.2"
+    TLS13 = "TLS1.3"
 
 
 class ScanTarget(BaseModel):
     host: str
     port: int = 443
-    ip: str
+    ip: str | None  # None for config-file analysis
     sni: str | None
+
+
+class EngineInfo(BaseModel):
+    name: str
+    version: str
 
 
 class ProtocolResult(BaseModel):
@@ -51,7 +64,6 @@ class ProtocolCiphers(BaseModel):
     ciphers: list[CipherInfo]  # server preference order when server_order is True
     server_order: bool | None  # None = could not determine (fewer than 2 ciphers, or inconclusive)
     complete: bool = True  # False if enumeration stopped on an error
-    chacha_priority: bool | None = None  # server prefers ChaCha20 when the client lists it first
 
 
 class GroupResult(BaseModel):
@@ -105,14 +117,16 @@ class CertificateInfo(BaseModel):
 class TrustResult(BaseModel):
     trusted: bool | None
     hostname_match: bool | None
-    reason: str | None = None  # expired | not_yet_valid | untrusted_root | incomplete_chain | self_signed | ...
+    # expired | not_yet_valid | self_signed | incomplete_chain_or_untrusted | unverifiable_signature
+    # | no_subject_alt_name
+    reason: str | None = None
     detail: str | None = None
-    store: str = "certifi (Mozilla)"
+    store: str | None = None  # trust store whose anchor the chain builds to
 
 
 class CertificateChainResult(BaseModel):
-    source: Literal["raw_handshake", "ssl_module"]
-    key_family: str  # RSA | ECDSA | ... (which auth family was offered to obtain this chain)
+    source: Literal["sslyze"]
+    key_family: str  # RSA | ECDSA | ... (leaf key; a server can deploy one chain per family)
     chain: list[CertificateInfo]
     trust: TrustResult
     chain_order_ok: bool | None = None
@@ -133,19 +147,12 @@ class HstsInfo(BaseModel):
 
 class HttpHeadersResult(BaseModel):
     url: str
-    status: int | None
     hsts: HstsInfo
-    x_content_type_options: str | None = None
-    x_frame_options: str | None = None
-    content_security_policy: bool = False
-    server_banner: str | None = None
     error: str | None = None
 
 
 class ServerConfigResult(BaseModel):
     secure_renegotiation: bool | None = None
-    session_resumption_id: bool | None = None
-    session_resumption_ticket: bool | None = None
     extended_master_secret: bool | None = None
     fallback_scsv: bool | None = None  # True = server rejects downgraded hello with inappropriate_fallback
     http: HttpHeadersResult | None = None
@@ -160,7 +167,21 @@ class VulnResult(BaseModel):
     evidence: str
 
 
+PqGroupStatus = Literal["supported", "not_supported", "inconclusive"]
+
+
+class PqGroupResult(BaseModel):
+    """One RFC 10024 hybrid group, tested on its own with no key share."""
+
+    group: int
+    name: str
+    status: PqGroupStatus
+    evidence: str  # e.g. "HelloRetryRequest selected 0x11EC", "alert handshake_failure (40)", "timeout"
+
+
 class ScanResult(BaseModel):
+    source: Literal["live", "config"]
+    engine: EngineInfo
     target: ScanTarget
     started_at: datetime
     finished_at: datetime
@@ -169,4 +190,5 @@ class ScanResult(BaseModel):
     certificate: CertificateResult | None = None
     server_config: ServerConfigResult | None = None
     vulns: list[VulnResult] = Field(default_factory=list)
+    pq_groups: list[PqGroupResult] | None = None  # None = hybrid-group probe did not run
     errors: list[str] = Field(default_factory=list)
